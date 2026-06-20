@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .profile-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+        }
+        .profile-sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            height: fit-content;
+        }
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 700;
+            margin: 0 auto 16px;
+            color: white;
+        }
+        .profile-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .profile-role { color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; }
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-subtle);
+        }
+        .profile-stat { text-align: center; }
+        .profile-stat-value { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+        .profile-stat-label { font-size: 11px; color: var(--text-muted); }
+        .profile-content { display: flex; flex-direction: column; gap: 24px; }
+        .settings-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 24px;
+        }
+        .settings-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+        .form-input:disabled { opacity: 0.6; cursor: not-allowed; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 3000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .password-section {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 8px;
+        }
+        .password-section .form-label { font-weight: 500; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/dept-admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+                <a href="/dept-admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>本部门用户</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/dept-admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+                <a href="/dept-admin/approvals" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg>审批管理</a>
+                <a href="/dept-admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/></svg>部门共享</a>
+                <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/dept-admin/profile" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">个人中心</h1>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div class="profile-layout">
+                <div class="profile-sidebar">
+                    <div class="profile-avatar" id="avatarName">-</div>
+                    <div class="profile-name" id="displayName">加载中...</div>
+                    <div class="profile-role" id="displayRole">-</div>
+                    <div class="profile-stats">
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statUsers">-</div>
+                            <div class="profile-stat-label">部门成员</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statFiles">-</div>
+                            <div class="profile-stat-label">部门文件</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statShares">-</div>
+                            <div class="profile-stat-label">共享记录</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-content">
+                    <!-- 个人资料 -->
+                    <div class="settings-section">
+                        <h3 class="settings-title">个人资料</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-input" id="inputUsername" placeholder="用户名">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">真实姓名</label>
+                                <input type="text" class="form-input" id="inputRealName" placeholder="真实姓名">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">部门</label>
+                                <input type="text" class="form-input" id="inputDept" placeholder="-" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">角色</label>
+                                <input type="text" class="form-input" id="inputRole" placeholder="-" disabled>
+                            </div>
+                        </div>
+                        <div style="margin-top: 16px;">
+                            <button class="btn btn-primary" onclick="saveProfile()">保存资料</button>
+                        </div>
+                    </div>
+
+                    <!-- 修改密码 -->
+                    <div class="settings-section">
+                        <h3 class="settings-title">修改密码</h3>
+                        <div class="password-section">
+                            <div class="form-group">
+                                <label class="form-label">当前密码</label>
+                                <input type="password" class="form-input" id="inputOldPassword" placeholder="请输入当前密码">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">新密码</label>
+                                    <input type="password" class="form-input" id="inputNewPassword" placeholder="请输入新密码（至少6位）">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">确认新密码</label>
+                                    <input type="password" class="form-input" id="inputConfirmPassword" placeholder="请再次输入新密码">
+                                </div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 16px;">
+                            <button class="btn btn-primary" onclick="savePassword()">修改密码</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        async function loadData() {
+            await loadProfile();
+            await loadStats();
+        }
+
+        async function loadProfile() {
+            try {
+                const res = await fetch('/api/dept-admin/me');
+                if (!res.ok) throw new Error();
+                currentUser = await res.json();
+
+                document.getElementById('inputUsername').value = currentUser.username || '';
+                document.getElementById('inputRealName').value = currentUser.realName || '';
+                document.getElementById('inputDept').value = currentUser.departmentName || '-';
+                document.getElementById('inputRole').value = currentUser.role === 'dept_admin' ? '部门管理员' : '普通员工';
+
+                const name = currentUser.realName || currentUser.username || '?';
+                document.getElementById('avatarName').textContent = name.charAt(0).toUpperCase();
+                document.getElementById('displayName').textContent = name;
+                document.getElementById('displayRole').textContent = (currentUser.departmentName || '') + ' 管理员';
+            } catch (e) {
+                showToast('加载个人信息失败', 'error');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/dept-admin/stats');
+                if (!res.ok) return;
+                const stats = await res.json();
+                document.getElementById('statUsers').textContent = stats.userCount ?? '-';
+                document.getElementById('statFiles').textContent = stats.fileCount ?? '-';
+            } catch (e) { /* ignore */ }
+
+            try {
+                const res = await fetch('/api/dept-admin/shares');
+                if (!res.ok) return;
+                const shares = await res.json();
+                document.getElementById('statShares').textContent = shares.length;
+            } catch (e) { /* ignore */ }
+        }
+
+        async function saveProfile() {
+            const username = document.getElementById('inputUsername').value.trim();
+            const realName = document.getElementById('inputRealName').value.trim();
+            if (!username) { showToast('用户名不能为空', 'error'); return; }
+
+            try {
+                const res = await fetch('/api/dept-admin/me', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, realName })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('资料已保存', 'success');
+                    await loadProfile();
+                } else {
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (e) {
+                showToast('保存失败', 'error');
+            }
+        }
+
+        async function savePassword() {
+            const oldPassword = document.getElementById('inputOldPassword').value;
+            const newPassword = document.getElementById('inputNewPassword').value;
+            const confirmPassword = document.getElementById('inputConfirmPassword').value;
+
+            if (!oldPassword) { showToast('请填写当前密码', 'error'); return; }
+            if (!newPassword) { showToast('请填写新密码', 'error'); return; }
+            if (newPassword.length < 6) { showToast('新密码长度不能少于6位', 'error'); return; }
+            if (newPassword !== confirmPassword) { showToast('两次输入的新密码不一致', 'error'); return; }
+
+            try {
+                const res = await fetch('/api/dept-admin/me', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ oldPassword, newPassword })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('密码修改成功', 'success');
+                    document.getElementById('inputOldPassword').value = '';
+                    document.getElementById('inputNewPassword').value = '';
+                    document.getElementById('inputConfirmPassword').value = '';
+                } else {
+                    showToast(data.error || '修改失败', 'error');
+                }
+            } catch (e) {
+                showToast('修改失败', 'error');
+            }
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast active ' + type;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+    </script>
+</body>
+</html>

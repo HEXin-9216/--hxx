@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本部门文件 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .file-browser {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 180px);
+        }
+        .file-tree {
+            width: 280px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 16px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .tree-section { margin-bottom: 16px; }
+        .tree-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px; margin-bottom: 8px; padding-left: 8px; }
+        .tree-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--text-secondary);
+            font-size: 14px;
+            user-select: none;
+        }
+        .tree-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .tree-item.active { background: var(--accent-glow); color: var(--accent); font-weight: 500; }
+        .tree-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+        .tree-item-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .file-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        .file-toolbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px 12px 0 0;
+            border-bottom: none;
+            flex-wrap: wrap;
+        }
+        .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-secondary); flex-wrap: wrap; }
+        .breadcrumb a { color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+        .breadcrumb a:hover { color: var(--accent); }
+        .breadcrumb span { color: var(--text-primary); }
+        .breadcrumb-sep { color: var(--text-muted); }
+        .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .file-list {
+            flex: 1; background: var(--bg-card); border: 1px solid var(--border-subtle);
+            border-top: none; border-radius: 0 0 12px 12px; padding: 16px; overflow-y: auto;
+        }
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+        .file-item {
+            display: flex; flex-direction: column; align-items: center; padding: 16px 12px;
+            border-radius: 10px; cursor: pointer; transition: all 0.15s; border: 2px solid transparent;
+        }
+        .file-item:hover { background: var(--bg-hover); }
+        .file-item.selected { border-color: var(--accent); background: var(--accent-glow); }
+        .file-icon { width: 64px; height: 64px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+        .file-icon.folder-icon { background: var(--warning-bg); }
+        .file-icon svg { width: 32px; height: 32px; color: var(--accent); }
+        .file-icon.folder-icon svg { color: var(--warning); }
+        .file-name { font-size: 13px; text-align: center; word-break: break-word; max-width: 120px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .file-size { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        .file-type-badge { font-size: 10px; font-weight: 600; background: var(--accent-glow); color: var(--accent); padding: 2px 6px; border-radius: 4px; margin-bottom: 6px; }
+
+        .view-toggle { display: flex; gap: 2px; background: var(--bg-input); border-radius: 6px; padding: 2px; }
+        .view-toggle button { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: 4px; color: var(--text-muted); cursor: pointer; }
+        .view-toggle button.active { background: var(--accent); color: white; }
+        .view-toggle button:hover:not(.active) { background: var(--bg-hover); }
+
+        .file-table { width: 100%; border-collapse: collapse; }
+        .file-table th { text-align: left; padding: 10px 12px; font-size: 12px; color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); font-weight: 500; }
+        .file-table td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid var(--border-subtle); }
+        .file-table tr:hover td { background: var(--bg-hover); }
+        .file-table .file-name-cell { display: flex; align-items: center; gap: 10px; }
+        .file-table .file-icon-sm { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .file-table .file-icon-sm svg { width: 18px; height: 18px; }
+
+        .upload-area { border: 2px dashed var(--border-default); border-radius: 12px; padding: 32px; text-align: center; margin-bottom: 16px; cursor: pointer; transition: all 0.2s; display: none; }
+        .upload-area.active { display: block; }
+        .upload-area:hover, .upload-area.dragover { border-color: var(--accent); background: var(--accent-glow); }
+        .upload-area input { display: none; }
+
+        .search-highlight { background: rgba(74, 144, 226, 0.2); border-radius: 2px; padding: 0 2px; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 440px; max-width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between; }
+        .modal-body { margin-bottom: 20px; }
+        .modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+        .modal-close { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; }
+        .modal-close:hover { color: var(--text-primary); }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+
+        .context-menu { position: fixed; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 4px; min-width: 160px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 2000; display: none; }
+        .context-menu.active { display: block; }
+        .context-menu-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 14px; color: var(--text-primary); }
+        .context-menu-item:hover { background: var(--bg-hover); }
+        .context-menu-item.danger { color: var(--error); }
+        .context-menu-item svg { width: 16px; height: 16px; }
+        .context-menu-sep { height: 1px; background: var(--border-subtle); margin: 4px 0; }
+
+        .version-list { max-height: 400px; overflow-y: auto; }
+        .version-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--border-subtle); }
+        .version-item:last-child { border-bottom: none; }
+        .version-number { font-size: 13px; font-weight: 600; background: var(--accent-glow); color: var(--accent); padding: 3px 8px; border-radius: 4px; }
+        .version-info { flex: 1; min-width: 0; }
+        .version-time { font-size: 12px; color: var(--text-muted); }
+        .version-desc { font-size: 13px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .editor-modal { width: 900px; max-width: 95vw; }
+        .editor-textarea { width: 100%; height: 400px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-family: 'Fira Code', 'Courier New', monospace; font-size: 14px; background: var(--bg-input); color: var(--text-primary); resize: vertical; box-sizing: border-box; }
+        .editor-textarea:focus { outline: none; border-color: var(--accent); }
+
+        .preview-modal { width: 900px; max-width: 95vw; }
+        .preview-content { max-height: 70vh; overflow: auto; }
+        .preview-content img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+        .preview-placeholder { text-align: center; padding: 48px; color: var(--text-muted); }
+        .preview-placeholder svg { width: 64px; height: 64px; opacity: 0.4; margin-bottom: 12px; }
+        .preview-modal .modal-footer {
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        #aiSummaryBtn {
+            margin-right: auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 3000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+
+        .empty-state { text-align: center; padding: 64px 48px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin: 0 auto 16px; opacity: 0.3; display: block; }
+        .empty-state p { font-size: 14px; margin: 0; }
+
+        .search-mode-banner { display: none; background: var(--accent-glow); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 16px; margin-bottom: 12px; font-size: 14px; color: var(--accent); }
+        .search-mode-banner.active { display: flex; align-items: center; justify-content: space-between; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/dept-admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+                <a href="/dept-admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>本部门用户</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/dept-admin/files" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+                <a href="/dept-admin/approvals" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg>审批管理</a>
+                <a href="/dept-admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/></svg>部门共享</a>
+                <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/dept-admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">本部门文件</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box" style="position: relative;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索本部门文件..." id="searchInput" style="padding-right: 32px;">
+                    <button id="clearSearchBtn" onclick="clearSearch()" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);display:none;padding:2px;font-size:18px;line-height:1;" title="清除搜索">&times;</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-content" style="padding-top: 16px;">
+            <div class="search-mode-banner" id="searchBanner">
+                <span id="searchBannerText"></span>
+                <button onclick="clearSearch()" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:14px;">清除搜索</button>
+            </div>
+
+            <div class="file-browser">
+                <div class="file-tree" id="fileTree">
+                    <div class="tree-section">
+                        <div class="tree-section-title">文件夹</div>
+                        <div id="treeRoot">
+                            <div style="padding:8px 12px;color:var(--text-muted);font-size:13px;">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="file-content">
+                    <div class="file-toolbar">
+                        <div class="breadcrumb" id="breadcrumb">
+                            <a onclick="navigateToFolder(0)">全部文件</a>
+                        </div>
+                        <div class="toolbar">
+                            <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileUploadInput').click();">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                上传
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="openCreateFolderModal()">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+                                新建文件夹
+                            </button>
+                            <div style="border-left: 1px solid var(--border-subtle); height: 20px;"></div>
+                            <div class="view-toggle">
+                                <button class="active" id="gridViewBtn" onclick="setView('grid')" title="网格视图">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+                                </button>
+                                <button id="listViewBtn" onclick="setView('list')" title="列表视图">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="upload-area" id="uploadArea">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="48" height="48" style="opacity:0.4;margin-bottom:12px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <div style="font-size:14px;color:var(--text-secondary);">拖拽文件到此处，或<strong style="color:var(--accent);cursor:pointer;" onclick="document.getElementById('fileUploadInput').click();">点击选择</strong></div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">支持所有文件类型</div>
+                        <input type="file" id="fileUploadInput" multiple onchange="handleFileSelect(event)">
+                    </div>
+
+                    <div class="file-list" id="fileListPanel">
+                        <div id="fileContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 重命名模态框 -->
+    <div class="modal-overlay" id="renameModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span id="renameModalTitle">重命名</span>
+                <button class="modal-close" onclick="closeModal('renameModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:0;">
+                    <input type="text" class="form-input" id="renameInput" placeholder="请输入新名称">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('renameModal')">取消</button>
+                <button class="btn btn-primary" id="renameConfirmBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建文件夹模态框（唯一） -->
+    <div class="modal-overlay" id="createFolderModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>新建文件夹</span>
+                <button class="modal-close" onclick="closeModal('createFolderModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:0;">
+                    <input type="text" class="form-input" id="newFolderName" placeholder="请输入文件夹名称">
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">将在当前目录下创建</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('createFolderModal')">取消</button>
+                <button class="btn btn-primary" id="createFolderConfirmBtn">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 版本历史模态框 -->
+    <div class="modal-overlay" id="versionModal">
+        <div class="modal-box" style="width:560px;">
+            <div class="modal-header">
+                <span id="versionModalTitle">版本历史</span>
+                <button class="modal-close" onclick="closeModal('versionModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body" style="margin-bottom:0;">
+                <div class="version-list" id="versionListContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 在线编辑模态框 -->
+    <div class="modal-overlay" id="editorModal">
+        <div class="modal-box editor-modal">
+            <div class="modal-header">
+                <span id="editorModalTitle">编辑文件</span>
+                <button class="modal-close" onclick="closeModal('editorModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <textarea class="editor-textarea" id="editorTextarea" placeholder="文件加载中..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('editorModal')">取消</button>
+                <button class="btn btn-primary" id="editorSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预览模态框 -->
+    <div class="modal-overlay" id="previewModal">
+        <div class="modal-box preview-modal">
+            <div class="modal-header">
+                <span id="previewModalTitle">预览</span>
+                <button class="modal-close" onclick="closeModal('previewModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body" style="margin-bottom:0;">
+                <div class="preview-content" id="previewContent"></div>
+                <div id="aiSummarySection" style="display:none; background:#2a2a3e; border-radius:8px; padding:16px; margin-top:12px;">
+                    <div style="font-size:13px; font-weight:600; color:#fff; margin-bottom:10px;">AI 总结</div>
+                    <div id="aiSummaryContent"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="aiSummaryBtn" onclick="generateAiSummary()" style="display:none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="vertical-align:middle;margin-right:4px;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    AI 总结
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('previewModal')">关闭</button>
+                <button class="btn btn-primary" id="previewDownloadBtn">下载</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="contextMenu"></div>
+
+    <!-- 权限设置弹窗（文件夹） -->
+    <div class="modal-overlay" id="permissionModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>权限设置：<span id="permissionFolderName"></span></span>
+                <button class="modal-close" onclick="closeModal('permissionModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">本部门普通员工对该文件夹的权限（超级管理员和部门管理员不受此限制）</div>
+                <div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span>查看</span><input type="checkbox" id="perm_canView" checked></label></div>
+                <div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span>下载</span><input type="checkbox" id="perm_canDownload" checked></label></div>
+                <div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span>上传</span><input type="checkbox" id="perm_canUpload"></label></div>
+                <div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span>编辑/重命名</span><input type="checkbox" id="perm_canEdit"></label></div>
+                <div class="form-group"><label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span>删除</span><input type="checkbox" id="perm_canDelete"></label></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('permissionModal')">取消</button>
+                <button class="btn btn-primary" onclick="savePermission()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 水印设置弹窗（文件夹） -->
+    <div class="modal-overlay" id="watermarkModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>水印设置：<span id="watermarkFolderName"></span></span>
+                <button class="modal-close" onclick="closeModal('watermarkModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">开启后，该文件夹下所有图片/PDF 在预览时会自动叠加用户信息水印。</div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight:500;">水印模板</label>
+                    <input type="text" class="form-input" id="watermarkTemplate" value="{realName} · {time}" placeholder="{realName} · {time}">
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">支持变量：<code>{realName}</code> <code>{username}</code> <code>{time}</code></div>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                        <span>启用后端水印（图片 + PDF）</span>
+                        <input type="checkbox" id="watermarkEnabled" checked>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('watermarkModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveWatermark()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 分享弹窗（文件） -->
+    <div class="modal-overlay" id="shareModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>分享：<span id="shareFileName"></span></span>
+                <button class="modal-close" onclick="closeModal('shareModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">有效期</label>
+                    <select class="form-input" id="shareExpire">
+                        <option value="0">7 天</option>
+                        <option value="30" selected>30 天</option>
+                        <option value="90">90 天</option>
+                        <option value="-1">永久</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">提取码（可选）</label>
+                    <input type="text" class="form-input" id="sharePassword" placeholder="留空则无密码">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">备注</label>
+                    <textarea class="form-input" id="shareRemark" rows="2" placeholder="可选"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('shareModal')">取消</button>
+                <button class="btn btn-primary" onclick="submitShare()">生成分享链接</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 上传审批要求弹窗（文件夹） -->
+    <div class="modal-overlay" id="uploadApprovalModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>上传审批要求：<span id="uploadApprovalFolderName"></span></span>
+                <button class="modal-close" onclick="closeModal('uploadApprovalModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">开启后，普通员工上传到该文件夹的文件需部门管理员审批后才会真正落地。</div>
+                <div class="form-group">
+                    <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                        <span>本文件夹需要上传审批</span>
+                        <input type="checkbox" id="requireUploadApproval">
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                        <span>继承到所有子文件夹</span>
+                        <input type="checkbox" id="inheritApproval" checked>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('uploadApprovalModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveUploadApproval()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ========== 状态 ==========
+        let currentFolderId = 0;       // 0 = 根目录
+        let currentBreadcrumb = [{id: 0, name: '全部文件'}];
+        let folders = [];
+        let files = [];
+        let searchMode = false;
+        let searchKeyword = '';
+        let viewMode = 'grid';
+        let currentFileId = null;
+        let currentFileName = null;
+        let renameTargetId = null;
+        let renameTargetType = null;
+        let currentDeptId = null;
+
+        // ========== 初始化 ==========
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadMe();
+            loadFileTree();
+            loadCurrentFolder(0);
+            initUploadDragDrop();
+            bindModalEvents();
+            document.addEventListener('click', hideContextMenu);
+            document.addEventListener('keydown', handleKeydown);
+        });
+
+        // 加载当前部门管理员信息
+        async function loadMe() {
+            try {
+                const res = await fetch('/api/dept-admin/me');
+                if (res.ok) {
+                    const me = await res.json();
+                    currentDeptId = me.departmentId;
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function bindModalEvents() {
+            document.getElementById('renameConfirmBtn').onclick = confirmRename;
+            document.getElementById('renameInput').onkeydown = (e) => {
+                if (e.key === 'Enter') confirmRename();
+            };
+            document.getElementById('createFolderConfirmBtn').onclick = confirmCreateFolder;
+            document.getElementById('newFolderName').onkeydown = (e) => {
+                if (e.key === 'Enter') confirmCreateFolder();
+            };
+        }
+
+        // ========== 文件树 ==========
+        async function loadFileTree() {
+            try {
+                const res = await fetch('/api/dept-admin/folders/root');
+                if (!res.ok) throw new Error();
+                folders = await res.json();
+                renderFileTree();
+            } catch (e) {
+                document.getElementById('treeRoot').innerHTML = '<div style="padding:8px 12px;color:var(--error);font-size:13px;">加载失败</div>';
+            }
+        }
+
+        function renderFileTree() {
+            if (!folders || folders.length === 0) {
+                document.getElementById('treeRoot').innerHTML = '<div class="tree-item" style="color:var(--text-muted);cursor:default;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span class="tree-item-text">暂无文件夹</span></div>';
+                return;
+            }
+            document.getElementById('treeRoot').innerHTML = folders.map(f => `
+                <div class="tree-item${currentFolderId === f.id ? ' active' : ''}" onclick="navigateToFolder(${f.id}, '${escapeHtml(f.name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    <span class="tree-item-text">${escapeHtml(f.name)}</span>
+                </div>
+            `).join('');
+        }
+
+        async function navigateToFolder(folderId, folderName) {
+            if (searchMode) {
+                searchMode = false;
+                searchKeyword = '';
+                document.getElementById('searchInput').value = '';
+                document.getElementById('clearSearchBtn').style.display = 'none';
+                document.getElementById('searchBanner').classList.remove('active');
+            }
+
+            currentFolderId = folderId;
+            currentBreadcrumb = [{id: 0, name: '全部文件'}];
+
+            if (folderId && folderId !== 0) {
+                if (folderName) {
+                    currentBreadcrumb.push({id: folderId, name: folderName});
+                }
+                try {
+                    const res = await fetch('/api/dept-admin/folders/' + folderId + '/breadcrumb');
+                    if (res.ok) {
+                        const breadcrumb = await res.json();
+                        if (Array.isArray(breadcrumb) && breadcrumb.length > 0) {
+                            currentBreadcrumb = [{id: 0, name: '全部文件'}].concat(
+                                breadcrumb.map(f => ({id: f.id, name: f.name}))
+                            );
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+            }
+
+            renderBreadcrumb();
+            await loadCurrentFolder(folderId);
+            await loadFileTree();
+        }
+
+        function renderBreadcrumb() {
+            document.getElementById('breadcrumb').innerHTML = currentBreadcrumb.map((crumb, i) => {
+                const isLast = i === currentBreadcrumb.length - 1;
+                return isLast
+                    ? '<span>' + escapeHtml(crumb.name) + '</span>'
+                    : '<a onclick="navigateToFolder(' + crumb.id + ', \'' + escapeHtml(crumb.name) + '\')">' + escapeHtml(crumb.name) + '</a><span class="breadcrumb-sep">/</span>';
+            }).join('');
+        }
+
+        async function loadCurrentFolder(folderId) {
+            showLoading();
+            try {
+                const [folderRes, fileRes] = await Promise.all([
+                    fetch('/api/dept-admin/folders/' + folderId + '/children'),
+                    fetch('/api/dept-admin/files?folderId=' + (folderId || 0))
+                ]);
+                folders = folderRes.ok ? await folderRes.json() : [];
+                files = fileRes.ok ? await fileRes.json() : [];
+                renderContent();
+            } catch (e) {
+                showError('加载失败');
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('fileContent').innerHTML = '<div style="text-align:center;padding:48px;color:var(--text-muted);">加载中...</div>';
+        }
+
+        function showError(msg) {
+            document.getElementById('fileContent').innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p>' + msg + '</p></div>';
+        }
+
+        function renderContent() {
+            const allItems = [
+                ...folders.map(f => ({...f, _type: 'folder'})),
+                ...files.map(f => ({...f, _type: 'file'}))
+            ];
+            if (allItems.length === 0) {
+                if (searchMode) {
+                    document.getElementById('fileContent').innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>未找到包含「' + escapeHtml(searchKeyword) + '」的文件</p></div>';
+                } else {
+                    document.getElementById('fileContent').innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><p>该文件夹为空</p></div>';
+                }
+                return;
+            }
+            if (viewMode === 'grid') {
+                renderGridView(allItems);
+            } else {
+                renderListView(allItems);
+            }
+        }
+
+        function renderGridView(items) {
+            document.getElementById('fileContent').innerHTML = '<div class="file-grid">' +
+                items.map(item => {
+                    if (item._type === 'folder') {
+                        return '<div class="file-item" onclick="navigateToFolder(' + item.id + ', \'' + escapeHtml(item.name) + '\')" oncontextmenu="showContextMenu(event, ' + item.id + ', \'folder\', \'' + escapeHtml(item.name) + '\')">' +
+                            '<div class="file-icon folder-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>' +
+                            '<div class="file-name" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</div></div>';
+                    } else {
+                        const ext = getFileExt(item.name);
+                        return '<div class="file-item" ondblclick="openPreview(' + item.id + ', \'' + escapeHtml(item.name) + '\', \'' + escapeHtml(item.mimeType || '') + '\')" oncontextmenu="showContextMenu(event, ' + item.id + ', \'file\', \'' + escapeHtml(item.name) + '\')">' +
+                            '<span class="file-type-badge">' + ext + '</span>' +
+                            '<div class="file-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div>' +
+                            '<div class="file-name" title="' + escapeHtml(item.name) + '">' + (searchMode ? highlightKeyword(escapeHtml(item.name)) : escapeHtml(item.name)) + '</div>' +
+                            '<div class="file-size">' + formatSize(item.fileSize) + '</div></div>';
+                    }
+                }).join('') + '</div>';
+        }
+
+        function renderListView(items) {
+            const header = '<table class="file-table"><thead><tr><th>名称</th><th>大小</th><th>上传人</th><th>更新时间</th><th>操作</th></tr></thead><tbody>';
+            const rows = items.map(item => {
+                if (item._type === 'folder') {
+                    return '<tr onclick="navigateToFolder(' + item.id + ', \'' + escapeHtml(item.name) + '\')" style="cursor:pointer;">' +
+                        '<td><div class="file-name-cell"><div class="file-icon-sm folder-icon" style="background:var(--warning-bg);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--warning);"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div><strong>' + escapeHtml(item.name) + '</strong></div></td>' +
+                        '<td>-</td><td>-</td><td>' + (item.updatedAt ? formatDate(item.updatedAt) : '-') + '</td><td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showContextMenu(event, ' + item.id + ', \'folder\', \'' + escapeHtml(item.name) + '\')">更多</button></td></tr>';
+                } else {
+                    const ext = getFileExt(item.name);
+                    return '<tr>' +
+                        '<td><div class="file-name-cell"><div class="file-icon-sm" style="background:var(--accent-glow);"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><strong>' + (searchMode ? highlightKeyword(escapeHtml(item.name)) : escapeHtml(item.name)) + '</strong> <span style="font-size:11px;background:var(--accent-glow);color:var(--accent);padding:1px 4px;border-radius:3px;">' + ext + '</span></div></td>' +
+                        '<td style="color:var(--text-muted);">' + formatSize(item.fileSize) + '</td>' +
+                        '<td>' + escapeHtml(item.uploadUserName || '-') + '</td>' +
+                        '<td style="color:var(--text-muted);">' + (item.updatedAt ? formatDate(item.updatedAt) : '-') + '</td>' +
+                        '<td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openPreview(' + item.id + ', \'' + escapeHtml(item.name) + '\', \'' + escapeHtml(item.mimeType || '') + '\')">查看</button> <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showContextMenu(event, ' + item.id + ', \'file\', \'' + escapeHtml(item.name) + '\')">更多</button></td></tr>';
+                }
+            }).join('');
+            document.getElementById('fileContent').innerHTML = header + rows + '</tbody></table>';
+        }
+
+        // ========== 文件操作 ==========
+        async function handleFileClick(event, fileId, fileName, mimeType) {
+            event.stopPropagation();
+            currentFileId = fileId;
+            currentFileName = fileName;
+            if (isPreviewable(mimeType, fileName)) {
+                await openPreview(fileId, fileName);
+            } else {
+                downloadFile(fileId);
+            }
+        }
+
+        function isPreviewable(mimeType, fileName) {
+            const name = (fileName || '').toLowerCase();
+            const type = (mimeType || '').toLowerCase();
+            return type.startsWith('image/') || type === 'application/pdf' ||
+                   type.startsWith('text/') || name.endsWith('.doc') || name.endsWith('.docx') ||
+                   name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.pdf');
+        }
+
+        async function openPreview(fileId, fileName) {
+            window._currentPreviewFileId = fileId;
+            document.getElementById('previewModalTitle').textContent = '预览: ' + fileName;
+            document.getElementById('previewDownloadBtn').onclick = () => {
+                closeModal('previewModal');
+                downloadFile(fileId);
+            };
+            const contentDiv = document.getElementById('previewContent');
+            const aiSection = document.getElementById('aiSummarySection');
+            const aiBtn = document.getElementById('aiSummaryBtn');
+            const aiContent = document.getElementById('aiSummaryContent');
+            aiSection.style.display = 'none';
+            aiContent.innerHTML = '';
+            // AI 按钮始终显示（AI 总结接口独立，不依赖预览是否成功）
+            aiBtn.style.display = 'inline-flex';
+            openModal('previewModal');
+            contentDiv.innerHTML = '<div style="text-align:center;padding:48px;color:#666;">加载中...</div>';
+
+            try {
+                const res = await fetch('/api/dept-admin/files/' + fileId + '/info');
+                if (!res.ok) throw new Error('获取文件信息失败');
+                const info = await res.json();
+
+                if (!info.previewable) {
+                    contentDiv.innerHTML = '<div class="preview-placeholder">' +
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>' +
+                        '<p>不支持该文件类型的预览</p>' +
+                        '<p style="font-size:12px;margin-top:8px;">点击"下载"按钮保存到本地查看</p>' +
+                        '</div>';
+                    return;
+                }
+
+                const mime = (info.mimeType || '').toLowerCase();
+                const isImage = mime.startsWith('image/');
+                const isPdf = mime.includes('pdf');
+                const isText = mime.startsWith('text/') || mime.includes('json') || mime.includes('xml') || mime.includes('javascript');
+                const isWord = mime.includes('word') || mime.includes('msword');
+                const isExcel = mime.includes('spreadsheetml') || mime.includes('excel') || mime.includes('vnd.ms-excel');
+
+                // 先探测 preview 接口是否正常，避免 iframe 显示错误页面
+                const previewRes = await fetch('/api/dept-admin/files/' + fileId + '/preview');
+                const previewContentType = previewRes.headers.get('Content-Type') || '';
+
+                if (!previewRes.ok || previewContentType.includes('application/json')) {
+                    let errorMsg = '预览加载失败';
+                    if (previewContentType.includes('application/json')) {
+                        try {
+                            const errData = await previewRes.json();
+                            errorMsg = errData.error || errorMsg;
+                        } catch (_) {}
+                    }
+                    contentDiv.innerHTML = '<div style="text-align:center;padding:48px;color:#e74c3c;">' +
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="48" height="48" style="margin-bottom:12px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' +
+                        '<p style="font-size:14px;">' + escapeHtml(errorMsg) + '</p>' +
+                        '<p style="font-size:12px;color:#888;margin-top:8px;">请尝试使用下载按钮保存到本地查看</p>' +
+                        '</div>';
+                    return;
+                }
+
+                if (isImage) {
+                    contentDiv.innerHTML = '<img src="/api/dept-admin/files/' + fileId + '/preview" alt="' + escapeHtml(fileName) + '">';
+                } else if (isPdf || isText || isWord || isExcel) {
+                    contentDiv.innerHTML = '<iframe src="/api/dept-admin/files/' + fileId + '/preview" style="width:100%;height:65vh;border:none;background:#fff;"></iframe>';
+                } else {
+                    contentDiv.innerHTML = '<div class="preview-placeholder">' +
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>' +
+                        '<p>不支持该文件类型的预览</p>' +
+                        '<p style="font-size:12px;margin-top:8px;">点击"下载"按钮保存到本地查看</p>' +
+                        '</div>';
+                }
+            } catch (e) {
+                contentDiv.innerHTML = '<div style="text-align:center;padding:48px;color:#e74c3c;">预览加载失败<br><span style="font-size:12px;color:#999;">' + escapeHtml(e.message || '') + '</span></div>';
+            }
+        }
+
+        let aiSummaryLoading = false;
+        async function generateAiSummary() {
+            if (aiSummaryLoading) return;
+            const fileId = window._currentPreviewFileId;
+            if (!fileId) {
+                showToast('未选中文件，请刷新后重试', 'error');
+                return;
+            }
+
+            const aiSection = document.getElementById('aiSummarySection');
+            const aiContent = document.getElementById('aiSummaryContent');
+            const aiBtn = document.getElementById('aiSummaryBtn');
+
+            aiSummaryLoading = true;
+            if (!aiSection || !aiContent || !aiBtn) {
+                showToast('页面元素缺失，请刷新重试', 'error');
+                return;
+            }
+
+            aiBtn.disabled = true;
+            aiBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="vertical-align:middle;margin-right:4px;animation:spin 1s linear infinite"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>生成中...';
+            aiSection.style.display = 'block';
+            aiContent.innerHTML = '<div style="text-align:center;padding:24px;color:#ccc;">正在分析文档，请稍候...</div>';
+
+            try {
+                const res = await fetch('/api/files/' + fileId + '/ai-summary', { credentials: 'include' });
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    throw new Error('服务器返回了异常响应（HTTP ' + res.status + '），请检查是否已登录或刷新重试');
+                }
+
+                if (!res.ok || (data && data.error)) {
+                    throw new Error((data && data.error) || ('请求失败（HTTP ' + res.status + '）'));
+                }
+
+                const keywords = (data.keywords || '').split(/[、,，]/).filter(k => k.trim());
+                const keywordsHtml = keywords.map(k => '<span style="background:#e8f0fe;color:#1a73e8;padding:2px 8px;border-radius:4px;margin-right:6px;margin-bottom:4px;display:inline-block;font-size:12px;">' + escapeHtml(k.trim()) + '</span>').join('');
+
+                aiContent.innerHTML = '<div style="margin-bottom:12px;">' +
+                    '<div style="font-size:12px;color:#ccc;margin-bottom:6px;font-weight:600;">摘要</div>' +
+                    '<div style="font-size:13px;color:#e0e0e0;line-height:1.8;">' + escapeHtml(data.summary || '') + '</div>' +
+                    '</div>' +
+                    '<div>' +
+                    '<div style="font-size:12px;color:#ccc;margin-bottom:6px;font-weight:600;">关键词</div>' +
+                    '<div>' + (keywordsHtml || '<span style="color:#888;font-size:13px;">无</span>') + '</div>' +
+                    '</div>';
+            } catch (e) {
+                aiContent.innerHTML = '<div style="text-align:center;padding:16px;color:#ff8c8c;font-size:13px;">生成失败：' + escapeHtml(e.message || '未知错误') + '</div>';
+                showToast('AI 总结失败：' + (e.message || '未知错误'), 'error');
+            } finally {
+                aiSummaryLoading = false;
+                aiBtn.disabled = false;
+                aiBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" style="vertical-align:middle;margin-right:4px;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>AI 总结';
+            }
+        }
+
+        function downloadFile(fileId) {
+            const link = document.createElement('a');
+            link.href = '/api/dept-admin/files/' + fileId + '/download';
+            link.download = '';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // ========== 上传 ==========
+        function initUploadDragDrop() {
+            const area = document.getElementById('uploadArea');
+            const panel = document.getElementById('fileListPanel');
+            panel.addEventListener('dragenter', e => { e.preventDefault(); area.classList.add('active', 'dragover'); });
+            panel.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('active', 'dragover'); });
+            panel.addEventListener('dragleave', e => { e.preventDefault(); area.classList.remove('active', 'dragover'); });
+            panel.addEventListener('drop', e => {
+                e.preventDefault();
+                area.classList.remove('active', 'dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) uploadFiles(files);
+            });
+        }
+
+        async function handleFileSelect(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                await uploadFiles(files);
+                event.target.value = '';
+            }
+        }
+
+        async function uploadFiles(fileList) {
+            let uploaded = 0, failed = 0;
+            for (const file of fileList) {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('folderId', currentFolderId || 0);
+                try {
+                    const res = await fetch('/api/dept-admin/files', { method: 'POST', body: formData });
+                    if (res.ok) uploaded++; else failed++;
+                } catch (e) { failed++; }
+            }
+            if (uploaded > 0) showToast('成功上传 ' + uploaded + ' 个文件', 'success');
+            if (failed > 0) showToast('上传失败 ' + failed + ' 个文件', 'error');
+            await loadCurrentFolder(currentFolderId);
+        }
+
+        // ========== 新建文件夹 ==========
+        function openCreateFolderModal() {
+            document.getElementById('newFolderName').value = '';
+            openModal('createFolderModal');
+            setTimeout(() => document.getElementById('newFolderName').focus(), 100);
+        }
+
+        async function confirmCreateFolder() {
+            const name = document.getElementById('newFolderName').value.trim();
+            if (!name) { showToast('请输入文件夹名称', 'error'); return; }
+            try {
+                const res = await fetch('/api/dept-admin/folders', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        name: name,
+                        parentFolderId: currentFolderId && currentFolderId !== 0 ? currentFolderId : null
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    closeModal('createFolderModal');
+                    showToast('创建成功', 'success');
+                    await loadCurrentFolder(currentFolderId);
+                    await loadFileTree();
+                } else {
+                    showToast(data.error || '创建失败', 'error');
+                }
+            } catch (e) {
+                showToast('创建失败', 'error');
+            }
+        }
+
+        // ========== 重命名 ==========
+        function openRenameModal(id, type, currentName) {
+            renameTargetId = id;
+            renameTargetType = type;
+            document.getElementById('renameModalTitle').textContent = type === 'folder' ? '重命名文件夹' : '重命名文件';
+            document.getElementById('renameInput').value = currentName;
+            openModal('renameModal');
+            setTimeout(() => document.getElementById('renameInput').focus(), 100);
+        }
+
+        async function confirmRename() {
+            const name = document.getElementById('renameInput').value.trim();
+            if (!name) { showToast('名称不能为空', 'error'); return; }
+            if (!renameTargetId || !renameTargetType) return;
+            try {
+                const url = renameTargetType === 'folder'
+                    ? '/api/dept-admin/folders/' + renameTargetId
+                    : '/api/dept-admin/files/' + renameTargetId;
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name})
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    closeModal('renameModal');
+                    showToast('重命名成功', 'success');
+                    await loadCurrentFolder(currentFolderId);
+                    await loadFileTree();
+                } else {
+                    showToast(data.error || '重命名失败', 'error');
+                }
+            } catch (e) {
+                showToast('重命名失败', 'error');
+            }
+        }
+
+        // ========== 删除 ==========
+        async function deleteItem(id, type, name) {
+            if (!confirm('确定要删除"' + name + '"吗？删除后可在回收站恢复。')) return;
+            try {
+                const url = type === 'folder'
+                    ? '/api/dept-admin/folders/' + id
+                    : '/api/dept-admin/files/' + id;
+                const res = await fetch(url, { method: 'DELETE' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('删除成功', 'success');
+                    await loadCurrentFolder(currentFolderId);
+                    await loadFileTree();
+                } else {
+                    showToast(data.error || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // ========== 右键菜单 ==========
+        function showContextMenu(event, id, type, name) {
+            event.preventDefault();
+            event.stopPropagation();
+            currentFileId = id;
+            currentFileName = name;
+            renameTargetId = id;
+            renameTargetType = type;
+
+            const isFile = type === 'file';
+            const menu = document.getElementById('contextMenu');
+            menu.innerHTML = `
+                <div class="context-menu-item" onclick="openRenameModal(${id}, '${type}', '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    重命名
+                </div>
+                ${type === 'folder' ? `<div class="context-menu-item" onclick="openPermissionModal(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    权限设置
+                </div>` : ''}
+                ${type === 'folder' ? `<div class="context-menu-item" onclick="openWatermarkModal(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    水印设置
+                </div>` : ''}
+                ${type === 'folder' ? `<div class="context-menu-item" onclick="openUploadApprovalModal(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>
+                    上传审批要求
+                </div>` : ''}
+                ${isFile ? `<div class="context-menu-item" onclick="openShareModal(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    分享
+                </div>` : ''}
+                ${isFile ? `<div class="context-menu-item" onclick="downloadFile(${id})">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    下载
+                </div>` : ''}
+                ${isFile ? `<div class="context-menu-item" onclick="openVersionHistory(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 1 0 .49-3.1"/></svg>
+                    版本历史
+                </div>` : ''}
+                ${isFile ? `<div class="context-menu-item" onclick="openEditor(${id}, '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    在线编辑
+                </div>` : ''}
+                <div class="context-menu-sep"></div>
+                <div class="context-menu-item danger" onclick="deleteItem(${id}, '${type}', '${escapeHtml(name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    删除
+                </div>
+            `;
+            menu.style.left = Math.min(event.clientX, window.innerWidth - 180) + 'px';
+            menu.style.top = Math.min(event.clientY, window.innerHeight - 250) + 'px';
+            menu.classList.add('active');
+        }
+
+        function hideContextMenu() {
+            document.getElementById('contextMenu').classList.remove('active');
+        }
+
+        // ========== 版本历史 ==========
+        async function openVersionHistory(fileId, fileName) {
+            hideContextMenu();
+            document.getElementById('versionModalTitle').textContent = '版本历史: ' + fileName;
+            openModal('versionModal');
+            document.getElementById('versionListContent').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">加载中...</div>';
+            try {
+                const res = await fetch('/api/dept-admin/files/' + fileId + '/versions');
+                if (!res.ok) throw new Error();
+                const versions = await res.json();
+                if (!versions || versions.length === 0) {
+                    document.getElementById('versionListContent').innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">暂无版本记录</div>';
+                    return;
+                }
+                document.getElementById('versionListContent').innerHTML = versions.map(v =>
+                    '<div class="version-item">' +
+                        '<span class="version-number">V' + v.versionNumber + '</span>' +
+                        '<div class="version-info">' +
+                            '<div class="version-desc">' + escapeHtml(v.changeDesc || '无描述') + '</div>' +
+                            '<div class="version-time">' + (v.uploadTime ? formatDateTime(v.uploadTime) : '-') + ' · ' + escapeHtml(v.uploadedByName || '系统') + ' · ' + formatSize(v.fileSize) + '</div>' +
+                        '</div>' +
+                        '<button class="btn btn-secondary btn-sm" onclick="rollbackVersion(' + fileId + ',' + v.id + ')">回滚</button>' +
+                    '</div>'
+                ).join('');
+            } catch (e) {
+                document.getElementById('versionListContent').innerHTML = '<div style="text-align:center;padding:24px;color:var(--error);">加载失败</div>';
+            }
+        }
+
+        async function rollbackVersion(fileId, versionId) {
+            if (!confirm('确定要回滚到该版本吗？')) return;
+            try {
+                const res = await fetch('/api/dept-admin/files/' + fileId + '/versions/' + versionId + '/rollback', { method: 'POST' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('版本回滚成功', 'success');
+                    closeModal('versionModal');
+                    await loadCurrentFolder(currentFolderId);
+                } else {
+                    showToast(data.error || '回滚失败', 'error');
+                }
+            } catch (e) {
+                showToast('回滚失败', 'error');
+            }
+        }
+
+        // ========== 在线编辑 ==========
+        async function openEditor(fileId, fileName) {
+            hideContextMenu();
+            document.getElementById('editorModalTitle').textContent = '编辑: ' + fileName;
+            document.getElementById('editorTextarea').value = '加载中...';
+            openModal('editorModal');
+
+            try {
+                const res = await fetch('/api/dept-admin/files/' + fileId + '/editable');
+                const editableData = res.ok ? await res.json() : {editable: false};
+                if (!editableData.editable) {
+                    showToast('该文件类型不支持在线编辑', 'error');
+                    closeModal('editorModal');
+                    return;
+                }
+                const contentRes = await fetch('/api/dept-admin/files/' + fileId + '/content');
+                if (!contentRes.ok) throw new Error();
+                const text = await contentRes.text();
+                document.getElementById('editorTextarea').value = text;
+            } catch (e) {
+                document.getElementById('editorTextarea').value = '文件加载失败';
+                showToast('文件加载失败', 'error');
+            }
+
+            document.getElementById('editorSaveBtn').onclick = () => saveEditorContent(fileId);
+        }
+
+        async function saveEditorContent(fileId) {
+            const content = document.getElementById('editorTextarea').value;
+            try {
+                const res = await fetch('/api/dept-admin/files/' + fileId + '/content', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({content})
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('保存成功', 'success');
+                    closeModal('editorModal');
+                    await loadCurrentFolder(currentFolderId);
+                } else {
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (e) {
+                showToast('保存失败', 'error');
+            }
+        }
+
+        // ========== 搜索 ==========
+        let searchTimer = null;
+        document.getElementById('searchInput').addEventListener('input', function() {
+            const val = this.value.trim();
+            document.getElementById('clearSearchBtn').style.display = val ? 'block' : 'none';
+            if (!val) { clearSearch(); return; }
+            if (searchTimer) clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => performSearch(val), 300);
+        });
+
+        async function performSearch(keyword) {
+            searchMode = true;
+            searchKeyword = keyword;
+            document.getElementById('searchBanner').classList.add('active');
+            document.getElementById('searchBannerText').innerHTML = '搜索结果：<strong>' + escapeHtml(keyword) + '</strong>';
+            document.getElementById('uploadArea').classList.remove('active');
+            showLoading();
+            try {
+                const res = await fetch('/api/dept-admin/files/search?keyword=' + encodeURIComponent(keyword));
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                files = data;
+                folders = [];
+                renderContent();
+            } catch (e) {
+                showError('搜索失败');
+            }
+        }
+
+        function clearSearch() {
+            searchMode = false;
+            searchKeyword = '';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').style.display = 'none';
+            document.getElementById('searchBanner').classList.remove('active');
+            document.getElementById('uploadArea').classList.remove('active');
+            const last = currentBreadcrumb[currentBreadcrumb.length - 1];
+            navigateToFolder(currentFolderId, last ? last.name : '');
+        }
+
+        // ========== 视图切换 ==========
+        function setView(mode) {
+            viewMode = mode;
+            document.getElementById('gridViewBtn').classList.toggle('active', mode === 'grid');
+            document.getElementById('listViewBtn').classList.toggle('active', mode === 'list');
+            renderContent();
+        }
+
+        // ========== 键盘快捷键 ==========
+        function handleKeydown(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+                hideContextMenu();
+            }
+        }
+
+        // ========== 模态框 ==========
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // ========== 工具函数 ==========
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function getFileExt(fileName) {
+            if (!fileName || !fileName.includes('.')) return '-';
+            return fileName.split('.').pop().toUpperCase().substring(0, 5);
+        }
+        function formatSize(bytes) {
+            if (!bytes) return '-';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+            return (bytes / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+        }
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleString('zh-CN', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+        }
+        function formatDateTime(dateStr) { return formatDate(dateStr); }
+        function highlightKeyword(text) {
+            if (!searchKeyword) return escapeHtml(text);
+            const regex = new RegExp('(' + searchKeyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+            return escapeHtml(text).replace(regex, '<span class="search-highlight">$1</span>');
+        }
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast active ' + type;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        // ========== 权限设置 ==========
+        let permissionFolderId = null;
+        function openPermissionModal(folderId, folderName) {
+            hideContextMenu();
+            permissionFolderId = folderId;
+            document.getElementById('permissionFolderName').textContent = folderName;
+            fetch('/api/folders/' + folderId + '/permission')
+                .then(r => r.ok ? r.json() : null)
+                .then(perm => {
+                    if (!perm) {
+                        showToast('加载权限失败', 'error');
+                        return;
+                    }
+                    document.getElementById('perm_canView').checked = perm.canView !== false;
+                    document.getElementById('perm_canDownload').checked = perm.canDownload !== false;
+                    document.getElementById('perm_canUpload').checked = perm.canUpload === true;
+                    document.getElementById('perm_canEdit').checked = perm.canEdit === true;
+                    document.getElementById('perm_canDelete').checked = perm.canDelete === true;
+                    openModal('permissionModal');
+                })
+                .catch(() => showToast('加载权限失败', 'error'));
+        }
+
+        async function savePermission() {
+            const payload = {
+                canView: document.getElementById('perm_canView').checked,
+                canDownload: document.getElementById('perm_canDownload').checked,
+                canUpload: document.getElementById('perm_canUpload').checked,
+                canEdit: document.getElementById('perm_canEdit').checked,
+                canDelete: document.getElementById('perm_canDelete').checked
+            };
+            try {
+                const res = await fetch('/api/folders/' + permissionFolderId + '/permission', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    closeModal('permissionModal');
+                    showToast('权限已保存', 'success');
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (e) { showToast('保存失败', 'error'); }
+        }
+
+        // ========== 水印设置 ==========
+        let watermarkFolderId = null;
+        function openWatermarkModal(folderId, folderName) {
+            hideContextMenu();
+            watermarkFolderId = folderId;
+            document.getElementById('watermarkFolderName').textContent = folderName;
+            // 从当前 folders 树里读已有配置
+            const f = folders.find(x => x.id === folderId);
+            document.getElementById('watermarkTemplate').value = (f && f.watermarkText) || '{realName} · {time}';
+            document.getElementById('watermarkEnabled').checked = !!(f && f.watermarkEnabled);
+            openModal('watermarkModal');
+        }
+
+        async function saveWatermark() {
+            const enabled = document.getElementById('watermarkEnabled').checked;
+            const text = document.getElementById('watermarkTemplate').value.trim() || '{realName} · {time}';
+            try {
+                const res = await fetch('/api/folders/' + watermarkFolderId + '/watermark', {
+                    method: 'PATCH',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({enabled: enabled, watermarkText: text})
+                });
+                if (res.ok) {
+                    // 本地缓存同步
+                    const idx = folders.findIndex(x => x.id === watermarkFolderId);
+                    if (idx >= 0) { folders[idx].watermarkEnabled = enabled; folders[idx].watermarkText = text; }
+                    closeModal('watermarkModal');
+                    showToast('水印已保存，下次预览生效', 'success');
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (e) { showToast('保存失败: ' + e.message, 'error'); }
+        }
+
+        // ========== 上传审批要求 ==========
+        let uploadApprovalFolderId = null;
+        function openUploadApprovalModal(folderId, folderName) {
+            hideContextMenu();
+            uploadApprovalFolderId = folderId;
+            document.getElementById('uploadApprovalFolderName').textContent = folderName;
+            const f = folders.find(x => x.id === folderId);
+            document.getElementById('requireUploadApproval').checked = !!(f && f.requiresUploadApproval);
+            document.getElementById('inheritApproval').checked = true;
+            openModal('uploadApprovalModal');
+        }
+
+        async function saveUploadApproval() {
+            const requires = document.getElementById('requireUploadApproval').checked;
+            try {
+                const res = await fetch('/api/folders/' + uploadApprovalFolderId + '/upload-approval', {
+                    method: 'PATCH',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({requiresUploadApproval: requires})
+                });
+                if (res.ok) {
+                    const idx = folders.findIndex(x => x.id === uploadApprovalFolderId);
+                    if (idx >= 0) folders[idx].requiresUploadApproval = requires;
+                    closeModal('uploadApprovalModal');
+                    showToast(requires ? '已开启：此文件夹上传需审批' : '已关闭：上传直接生效', 'success');
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (e) { showToast('保存失败: ' + e.message, 'error'); }
+        }
+
+        // ========== 分享文件 ==========
+        let shareFileId = null;
+        function openShareModal(fileId, fileName) {
+            hideContextMenu();
+            shareFileId = fileId;
+            document.getElementById('shareFileName').textContent = fileName;
+            document.getElementById('shareExpire').value = '30';
+            document.getElementById('sharePassword').value = '';
+            document.getElementById('shareRemark').value = '';
+            openModal('shareModal');
+        }
+
+        async function submitShare() {
+            const days = parseInt(document.getElementById('shareExpire').value);
+            const expireTime = days === -1 ? null : new Date(Date.now() + days * 86400000).toISOString().slice(0, 19);
+            const password = document.getElementById('sharePassword').value.trim();
+            const remark = document.getElementById('shareRemark').value.trim();
+            // 先取 userId
+            let userId = null;
+            try {
+                const me = await fetch('/api/me').then(r => r.json());
+                userId = me && me.userId;
+            } catch (e) { /* ignore */ }
+            if (!userId) { showToast('请先登录', 'error'); return; }
+
+            try {
+                const res = await fetch('/api/shares', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        userId: userId,
+                        resourceType: 'file',
+                        resourceId: shareFileId,
+                        expireTime: expireTime,
+                        password: password || null,
+                        remark: remark || null
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    closeModal('shareModal');
+                    if (data.shareToken) {
+                        const url = window.location.origin + '/share/' + data.shareToken;
+                        showToast('已创建：' + url, 'success');
+                        try { navigator.clipboard.writeText(url); } catch (e) { /* ignore */ }
+                    } else {
+                        showToast('已提交，等待审批', 'success');
+                    }
+                } else {
+                    showToast(data.error || '创建失败', 'error');
+                }
+            } catch (e) { showToast('创建失败', 'error'); }
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.className = 'toast ' + (type || 'info') + ' active';
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => { toast.classList.remove('active'); }, 4000);
+        }
+
+    </script>
+    <div class="toast" id="toast"></div>
+</body>
+</html>

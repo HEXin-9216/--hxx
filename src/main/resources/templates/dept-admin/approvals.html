@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审批管理 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .tag { padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+        .tag-orange { background: #fff3e0; color: #f57c00; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-red { background: #ffebee; color: #c62828; }
+    .tag-blue { background: #e3f2fd; color: #1565c0; }
+    .tag-gray { background: #f5f5f5; color: #757575; }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+        </div>
+        <span class="sidebar-title">企业文档平台</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <a href="/dept-admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+            <a href="/dept-admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>本部门用户</a>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-title">文件管理</div>
+            <a href="/dept-admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+            <a href="/dept-admin/approvals" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>审批管理<span class="badge badge-danger" id="totalPending">0</span></a>
+            <a href="/dept-admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>部门共享</a>
+            <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+        </div>
+    </nav>
+
+    <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+        <a href="/dept-admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+        <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+    </div>
+</aside>
+
+<main class="main-content">
+    <header class="main-header">
+        <div class="header-left">
+            <h1 class="page-title">审批管理</h1>
+        </div>
+        <div class="header-right">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(0)">文件上传申请 <span class="badge badge-danger" id="uploadCount">0</span></button>
+                <button class="tab" onclick="switchTab(1)">文件分享申请 <span class="badge badge-danger" id="shareCount">0</span></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-content">
+        <!-- 上传审批 -->
+        <div id="uploadPanel" class="tab-panel">
+            <div class="card">
+                <div class="table-container">
+                    <table id="uploadTable">
+                        <thead>
+                        <tr>
+                            <th>申请人</th>
+                            <th>文件名</th>
+                            <th>目标路径</th>
+                            <th>文件大小</th>
+                            <th>申请时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分享审批 -->
+        <div id="sharePanel" class="tab-panel" style="display:none;">
+            <div class="card">
+                <div class="table-container">
+                    <table id="shareTable">
+                        <thead>
+                        <tr>
+                            <th>申请人</th>
+                            <th>资源</th>
+                            <th>分享类型</th>
+                            <th>申请时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 审批历史 -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">审批历史</h3>
+            </div>
+            <div class="table-container">
+                <table id="historyTable">
+                    <thead>
+                    <tr>
+                        <th>申请人</th>
+                        <th>类型</th>
+                        <th>资源</th>
+                        <th>申请时间</th>
+                        <th>处理时间</th>
+                        <th>结果</th>
+                        <th>审批人</th>
+                        <th>备注</th>
+                    </tr>
+                    </thead>
+                    <tbody id="historyTbody">
+                        <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    function escapeHtml(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function loadApprovals() {
+        try {
+            const uploads = await fetch('/dept-admin/api/approvals/uploads').then(r => r.json());
+            renderUploads(uploads);
+
+            const shares = await fetch('/dept-admin/api/approvals/shares').then(r => r.json());
+            renderShares(shares);
+
+            const shareHistory = await fetch('/dept-admin/api/approvals/shares/history').then(r => r.json());
+            const uploadHistory = await fetch('/dept-admin/api/approvals/uploads/history').then(r => r.json());
+            renderHistory(shareHistory, uploadHistory);
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function renderHistory(shares, uploads) {
+        const tbody = document.getElementById('historyTbody');
+        if (!tbody) return;
+
+        const rows = [];
+        (shares || []).forEach(item => {
+            rows.push({
+                applicant: item.requesterName || '员工 #' + item.requesterId,
+                type: 'share',
+                resource: (item.resourceType === 'file' ? '文件' : '文件夹') + ' #' + item.resourceId,
+                appliedAt: item.appliedAt,
+                processedAt: item.approvedAt,
+                result: item.status,
+                approver: item.approverName || (item.approverId ? '管理员 #' + item.approverId : '-'),
+                remark: item.approvalRemark || ''
+            });
+        });
+        (uploads || []).forEach(item => {
+            rows.push({
+                applicant: item.applicantRealName || '员工 #' + item.applicantId,
+                type: 'upload',
+                resource: escapeHtml(item.fileName || '文件 #' + item.applicantId),
+                appliedAt: item.appliedAt,
+                processedAt: item.approvedAt,
+                result: item.status,
+                approver: item.approverName || (item.approverId ? '管理员 #' + item.approverId : '-'),
+                remark: item.approvalRemark || ''
+            });
+        });
+
+        rows.sort((a, b) => {
+            const ta = a.processedAt || a.appliedAt || '';
+            const tb = b.processedAt || b.appliedAt || '';
+            return tb.localeCompare(ta);
+        });
+
+        if (rows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">暂无审批历史</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+            const statusTag = r.result === 'approved'
+                ? '<span class="tag tag-green">已通过</span>'
+                : r.result === 'rejected'
+                ? '<span class="tag tag-red">已驳回</span>'
+                : '<span class="tag tag-gray">' + escapeHtml(r.result || '') + '</span>';
+            const typeTag = r.type === 'share'
+                ? '<span class="tag tag-blue">分享申请</span>'
+                : '<span class="tag tag-orange">上传申请</span>';
+            return `<tr>
+                <td><strong>${escapeHtml(r.applicant)}</strong></td>
+                <td>${typeTag}</td>
+                <td>${escapeHtml(r.resource)}</td>
+                <td>${r.appliedAt ? r.appliedAt.substring(0,16) : '-'}</td>
+                <td>${r.processedAt ? r.processedAt.substring(0,16) : '-'}</td>
+                <td>${statusTag}</td>
+                <td>${escapeHtml(r.approver)}</td>
+                <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.remark)}">${escapeHtml(r.remark || '-')}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    function renderUploads(data) {
+        const tbody = document.querySelector('#uploadTable tbody');
+        if (!tbody) return;
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);">暂无待审批上传申请</td></tr>';
+        } else {
+            tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td><strong>${escapeHtml(item.applicantRealName || ('员工 #' + (item.applicantId || '?')))}</strong><br><span style="color:var(--text-muted);font-size:12px;">@${escapeHtml(item.applicantUsername || '?')}</span></td>
+                    <td>${escapeHtml(item.fileName || '-')}</td>
+                    <td style="color:var(--text-muted);">文件夹 #${item.folderId || '-'}</td>
+                    <td>${item.fileSize ? (item.fileSize/1024/1024).toFixed(2) + ' MB' : '-'}</td>
+                    <td>${item.appliedAt ? item.appliedAt.substring(0,16) : ''}</td>
+                    <td><span class="tag tag-orange">待审批</span></td>
+                    <td>
+                        <button class="btn btn-success btn-sm" onclick="approveUpload(${item.id})">通过</button>
+                        <button class="btn btn-danger btn-sm" onclick="rejectUpload(${item.id})">拒绝</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        document.getElementById('uploadCount').textContent = data.length;
+        updateTotal();
+    }
+
+    function renderShares(data) {
+        const tbody = document.querySelector('#shareTable tbody');
+        if (!tbody) return;
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-muted);">暂无待审批分享申请</td></tr>';
+        } else {
+            tbody.innerHTML = data.map(item => `
+                <tr>
+                    <td><strong>员工 #${item.requesterId || '?'}</strong></td>
+                    <td>${item.resourceType === 'file' ? '文件' : '文件夹'} #${item.resourceId}</td>
+                    <td>${item.targetType || 'all'}${item.targetId ? ' (id=' + item.targetId + ')' : ''}</td>
+                    <td>${item.appliedAt ? item.appliedAt.substring(0,16) : ''}</td>
+                    <td><span class="tag tag-orange">待审批</span></td>
+                    <td>
+                        <button class="btn btn-success btn-sm" onclick="approveShare(${item.id})">通过</button>
+                        <button class="btn btn-danger btn-sm" onclick="rejectShare(${item.id})">拒绝</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        document.getElementById('shareCount').textContent = data.length;
+        updateTotal();
+    }
+
+    function updateTotal() {
+        const u = parseInt(document.getElementById('uploadCount').textContent || '0');
+        const s = parseInt(document.getElementById('shareCount').textContent || '0');
+        document.getElementById('totalPending').textContent = u + s;
+    }
+
+    async function approveUpload(id) {
+        if (!confirm('确定通过此上传申请？')) return;
+        try {
+            const res = await fetch('/dept-admin/api/approvals/uploads/' + id + '/approve', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({remark: '通过'})
+            });
+            if (res.ok) {
+                alert('已通过');
+                loadApprovals();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || '操作失败');
+            }
+        } catch (e) { alert('操作失败'); }
+    }
+
+    async function rejectUpload(id) {
+        const remark = prompt('请输入拒绝原因：');
+        if (remark === null) return;
+        try {
+            const res = await fetch('/dept-admin/api/approvals/uploads/' + id + '/reject', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({remark: remark || '不符合要求'})
+            });
+            if (res.ok) {
+                alert('已拒绝');
+                loadApprovals();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || '操作失败');
+            }
+        } catch (e) { alert('操作失败'); }
+    }
+
+    async function approveShare(id) {
+        if (!confirm('确定通过此分享申请？通过后将自动生成分享链接。')) return;
+        try {
+            const res = await fetch('/dept-admin/api/approvals/shares/' + id + '/approve', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({remark: '通过'})
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                alert('已通过，链接：' + (data.shareUrl || '(已生成)'));
+                loadApprovals();
+            } else {
+                alert(data.error || '操作失败');
+            }
+        } catch (e) { alert('操作失败'); }
+    }
+
+    async function rejectShare(id) {
+        const remark = prompt('请输入拒绝原因：');
+        if (remark === null) return;
+        try {
+            const res = await fetch('/dept-admin/api/approvals/shares/' + id + '/reject', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({remark: remark || '不符合要求'})
+            });
+            if (res.ok) {
+                alert('已拒绝');
+                loadApprovals();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || '操作失败');
+            }
+        } catch (e) { alert('操作失败'); }
+    }
+
+    function switchTab(n) {
+        document.getElementById('uploadPanel').style.display = n === 0 ? 'block' : 'none';
+        document.getElementById('sharePanel').style.display = n === 1 ? 'block' : 'none';
+        document.querySelectorAll('.tab').forEach((b, i) => b.classList.toggle('active', i === n));
+    }
+
+    function escapeHtml(text) {
+        if (text == null) return '';
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.onload = loadApprovals;
+</script>
+</body>
+</html>

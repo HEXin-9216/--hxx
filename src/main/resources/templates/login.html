@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企业文档存储共享平台 - 登录</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-input: #22222e;
+            --border-subtle: rgba(255, 255, 255, 0.06);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.5);
+            --text-muted: rgba(255, 255, 255, 0.3);
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+        
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .left-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 50%, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+        
+        .left-content { position: relative; z-index: 10; max-width: 480px; }
+        
+        .brand-icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 32px;
+            box-shadow: 0 16px 48px -12px rgba(99, 102, 241, 0.4);
+        }
+        
+        .brand-icon svg { width: 36px; height: 36px; color: white; }
+        
+        .brand-title {
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 12px;
+            line-height: 1.2;
+        }
+        
+        .brand-subtitle {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 48px;
+            font-weight: 400;
+        }
+        
+        .feature-list { display: flex; flex-direction: column; gap: 28px; }
+        
+        .feature-item { display: flex; align-items: flex-start; gap: 16px; }
+        
+        .feature-icon {
+            width: 44px;
+            height: 44px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .feature-icon svg { width: 20px; height: 20px; color: var(--accent); }
+        
+        .feature-content h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+        .feature-content p { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+        
+        .floating-elements { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        
+        .float-shape {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.1));
+            animation: float 20s infinite ease-in-out;
+        }
+        
+        .float-shape:nth-child(1) { width: 300px; height: 300px; top: 10%; right: -100px; animation-delay: 0s; }
+        .float-shape:nth-child(2) { width: 200px; height: 200px; bottom: 20%; right: 20%; animation-delay: -5s; }
+        .float-shape:nth-child(3) { width: 150px; height: 150px; top: 60%; left: 10%; animation-delay: -10s; }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(20px, -30px) rotate(5deg); }
+            50% { transform: translate(-10px, 20px) rotate(-5deg); }
+            75% { transform: translate(30px, 10px) rotate(3deg); }
+        }
+        
+        .right-panel {
+            width: 520px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            background: var(--bg-primary);
+        }
+        
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .login-header { margin-bottom: 40px; }
+        .login-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .login-desc { font-size: 15px; color: var(--text-secondary); }
+        
+        .form-group { margin-bottom: 24px; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 10px; }
+        
+        .input-wrapper { position: relative; }
+        
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+            pointer-events: none;
+        }
+        
+        .input-icon svg { width: 18px; height: 18px; }
+        
+        .form-input {
+            width: 100%;
+            height: 52px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0 16px 0 48px;
+            font-family: inherit;
+            font-size: 15px;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+            outline: none;
+        }
+        
+        .form-input::placeholder { color: var(--text-muted); }
+        .form-input:hover { border-color: rgba(255, 255, 255, 0.1); }
+        .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+        
+        .captcha-row { display: flex; gap: 12px; align-items: flex-end; }
+        .captcha-row .form-group { flex: 1; margin-bottom: 0; }
+        
+        .captcha-image {
+            height: 52px;
+            width: 120px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        
+        .captcha-image:hover { border-color: rgba(255, 255, 255, 0.1); transform: scale(1.02); }
+        
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--error);
+        }
+        
+        .error-message svg { width: 18px; height: 18px; flex-shrink: 0; }
+        
+        .login-button {
+            width: 100%;
+            height: 52px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 32px;
+        }
+        
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px -8px rgba(99, 102, 241, 0.5);
+        }
+        
+        .login-button:active { transform: translateY(0); }
+        
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+        }
+        
+        @media (max-width: 1024px) {
+            body { flex-direction: column; }
+            .left-panel { padding: 40px; min-height: 40vh; }
+            .brand-title { font-size: 28px; }
+            .feature-list { gap: 20px; }
+            .right-panel { width: 100%; padding: 40px; }
+        }
+        
+        @media (max-width: 480px) {
+            .left-panel { padding: 30px; }
+            .brand-icon { width: 56px; height: 56px; }
+            .brand-title { font-size: 24px; }
+            .right-panel { padding: 30px; }
+            .login-title { font-size: 24px; }
+        }
+        
+        ::selection { background: rgba(99, 102, 241, 0.3); color: white; }
+    </style>
+</head>
+<body>
+    <div class="left-panel">
+        <div class="bg-grid"></div>
+        <div class="floating-elements">
+            <div class="float-shape"></div>
+            <div class="float-shape"></div>
+            <div class="float-shape"></div>
+        </div>
+        
+        <div class="left-content">
+            <div class="brand-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                    <polyline points="14,2 14,8 20,8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <line x1="10" y1="9" x2="8" y2="9"/>
+                </svg>
+            </div>
+            
+            <h1 class="brand-title">企业文档存储共享平台</h1>
+            <p class="brand-subtitle">Enterprise Document Storage and Sharing Platform</p>
+            
+            <div class="feature-list">
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div class="feature-content">
+                        <h3>安全存储</h3>
+                        <p>企业级数据加密存储，确保文档安全无忧</p>
+                    </div>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                    </div>
+                    <div class="feature-content">
+                        <h3>权限管理</h3>
+                        <p>精细化权限控制，灵活分配文档访问权限</p>
+                    </div>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="18" cy="5" r="3"/>
+                            <circle cx="6" cy="12" r="3"/>
+                            <circle cx="18" cy="19" r="3"/>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                        </svg>
+                    </div>
+                    <div class="feature-content">
+                        <h3>便捷共享</h3>
+                        <p>一键分享文档，支持多种分享方式和有效期</p>
+                    </div>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3v18h18"/>
+                            <path d="m19 9-5 5-4-4-3 3"/>
+                        </svg>
+                    </div>
+                    <div class="feature-content">
+                        <h3>版本控制</h3>
+                        <p>文档版本历史记录，轻松追溯修改痕迹</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="login-card">
+            <div class="login-header">
+                <h2 class="login-title">欢迎回来</h2>
+                <p class="login-desc">请登录以继续访问系统</p>
+            </div>
+
+            <div class="error-message" style="display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="12"/>
+                    <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span>登录失败，请重试</span>
+            </div>
+
+            <form action="/login" method="post">
+                <div class="form-group">
+                    <label class="form-label">用户名</label>
+                    <div class="input-wrapper">
+                        <input type="text" name="username" class="form-input" placeholder="请输入用户名" autocomplete="username" required>
+                        <span class="input-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">密码</label>
+                    <div class="input-wrapper">
+                        <input type="password" name="password" class="form-input" placeholder="请输入密码" autocomplete="current-password" required>
+                        <span class="input-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">图形验证码</label>
+                    <div class="captcha-row">
+                        <div class="form-group">
+                            <div class="input-wrapper">
+                                <input type="text" name="captcha" class="form-input" placeholder="请输入验证码" autocomplete="off" required>
+                                <span class="input-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    </svg>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="captcha-image" onclick="refreshCaptcha()">
+                            <img id="captcha-img" src="/captcha" alt="验证码" style="width: 100%; height: 100%; object-fit: cover; border-radius: 11px;">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">
+                    登录系统
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function refreshCaptcha() {
+            const img = document.getElementById('captcha-img');
+            img.src = '/captcha?t=' + new Date().getTime();
+        }
+    </script>
+</body>
+</html>

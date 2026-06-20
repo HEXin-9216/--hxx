@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的共享 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .tag { padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+        .tag-orange { background: #fff3e0; color: #f57c00; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-red { background: #ffebee; color: #c62828; }
+        .tag-blue { background: #e3f2fd; color: #1976d2; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 3000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 480px; max-width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between; }
+        .modal-body { margin-bottom: 20px; }
+        .modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+        .modal-close { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; }
+        .modal-close:hover { color: var(--text-primary); }
+        .form-input, .form-select, .form-textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; font-family: inherit; }
+        .form-textarea { min-height: 80px; resize: vertical; }
+        .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--accent); }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text-primary); }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points='14,2 14,8 20,8'/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/employee/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件</div>
+                <a href="/employee/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>部门文件</a>
+                <a href="/employee/file-versions" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/></svg>版本历史</a>
+                <a href="/employee/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+                <a href="/employee/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>我的共享</a>
+                <a href="/employee/my-uploads" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>我的上传</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/employee/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">我的共享</h1>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-primary" onclick="openCreateShareModal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    发起共享
+                </button>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div class="tabs" style="margin-bottom: 20px;">
+                <button class="tab active" onclick="switchTab('mine')">我发起的共享 <span class="badge" id="mineCount" style="background:var(--accent);color:white;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:4px;">0</span></button>
+                <button class="tab" onclick="switchTab('received')">我收到的共享 <span class="badge" id="receivedCount" style="background:var(--info);color:white;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:4px;">0</span></button>
+                <button class="tab" onclick="switchTab('pending')">待审批 <span class="badge" id="pendingCount" style="background:var(--warning);color:white;padding:2px 8px;border-radius:10px;font-size:11px;margin-left:4px;">0</span></button>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead id="tableHeader">
+                        </thead>
+                        <tbody id="shareTbody">
+                            <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 24px;">
+                <div class="card-body">
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 40px; height: 40px; background: var(--info-bg); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="color: var(--info);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">共享说明</div>
+                            <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
+                                作为普通员工，您发起的共享需要经过部门管理员审核后才能生效。<br>
+                                审核通过后，链接将自动创建并展示在"我发起的共享"中。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 发起共享弹窗 -->
+    <div class="modal-overlay" id="createShareModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>发起共享申请</span>
+                <button class="modal-close" onclick="closeModal('createShareModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">资源类型</label>
+                    <select class="form-select" id="resourceType" onchange="onResourceTypeChange()">
+                        <option value="file">文件</option>
+                        <option value="folder">文件夹</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">选择要共享的资源（只列出您自己上传/创建的）</label>
+                    <select class="form-select" id="resourceId">
+                        <option value="">加载中...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分享范围</label>
+                    <select class="form-select" id="targetType">
+                        <option value="all">所有人（默认）</option>
+                        <option value="department">本部门</option>
+                        <option value="user">指定员工</option>
+                    </select>
+                </div>
+                <div class="form-group" id="targetUserGroup" style="display:none;">
+                    <label class="form-label">目标用户ID</label>
+                    <input type="number" class="form-input" id="targetId" placeholder="请输入员工ID">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">有效期</label>
+                    <select class="form-select" id="shareExpire">
+                        <option value="7">7 天</option>
+                        <option value="30" selected>30 天</option>
+                        <option value="90">90 天</option>
+                        <option value="-1">永久</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">提取码（可选）</label>
+                    <input type="text" class="form-input" id="sharePassword" placeholder="留空则无密码">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">备注说明</label>
+                    <textarea class="form-textarea" id="shareRemark" placeholder="请输入备注说明（可选）"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('createShareModal')">取消</button>
+                <button class="btn btn-primary" onclick="submitShare()">提交申请</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentUserId = null;
+        let myShares = [];
+        let pendingApprovals = [];
+        let receivedShares = [];
+        let currentTab = 'mine';
+
+        const MINE_HEADERS = `<tr>
+            <th>资源</th><th>共享人</th><th>目标范围</th><th>有效期</th><th>密码</th><th>状态</th><th>创建时间</th><th>操作</th>
+        </tr>`;
+        const PENDING_HEADERS = `<tr>
+            <th>资源</th><th>目标范围</th><th>备注</th><th>有效期</th><th>申请时间</th><th>状态</th><th>审批信息</th>
+        </tr>`;
+        const RECEIVED_HEADERS = `<tr>
+            <th>资源</th><th>共享人</th><th>目标范围</th><th>有效期</th><th>密码</th><th>状态</th><th>创建时间</th><th>操作</th>
+        </tr>`;
+
+        function renderHeaders(tab) {
+            const h = document.getElementById('tableHeader');
+            if (tab === 'mine') h.innerHTML = MINE_HEADERS;
+            else if (tab === 'pending') h.innerHTML = PENDING_HEADERS;
+            else if (tab === 'received') h.innerHTML = RECEIVED_HEADERS;
+        }
+
+        async function init() {
+            try {
+                const me = await fetch('/api/me').then(r => r.json());
+                if (me && me.userId) currentUserId = me.userId;
+            } catch (e) { /* ignore */ }
+
+            if (!currentUserId) {
+                showToast('请先登录', 'error');
+                return;
+            }
+
+            await Promise.all([loadMyShares(), loadPending(), loadReceived()]);
+            renderHeaders(currentTab);
+        }
+
+        async function loadMyShares() {
+            try {
+                const res = await fetch('/api/shares/my?userId=' + currentUserId);
+                if (!res.ok) throw new Error();
+                myShares = (await res.json()) || [];
+                if (currentTab === 'mine') renderMine();
+            } catch (e) {
+                if (currentTab === 'mine') {
+                    document.getElementById('shareTbody').innerHTML =
+                        '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--error);">加载失败，请刷新重试</td></tr>';
+                }
+            }
+        }
+
+        async function loadPending() {
+            try {
+                const res = await fetch('/api/shares/approvals/my?userId=' + currentUserId);
+                if (!res.ok) throw new Error();
+                pendingApprovals = await res.json();
+                document.getElementById('pendingCount').textContent =
+                    pendingApprovals.filter(p => p.status === 'pending').length;
+                if (currentTab === 'pending') renderPending();
+            } catch (e) { /* ignore */ }
+        }
+
+        async function loadReceived() {
+            try {
+                const res = await fetch('/api/shares/received?userId=' + currentUserId);
+                if (!res.ok) throw new Error();
+                receivedShares = (await res.json()) || [];
+                document.getElementById('receivedCount').textContent = receivedShares.length;
+                if (currentTab === 'received') renderReceived();
+            } catch (e) { /* ignore */ }
+        }
+
+        function buildShareRow(s, withCancel) {
+            const now = new Date();
+            const expired = s.expireTime && new Date(s.expireTime) < now;
+            const statusTag = !s.isActive
+                ? '<span class="tag tag-red">已取消</span>'
+                : expired
+                ? '<span class="tag tag-red">已过期</span>'
+                : '<span class="tag tag-green">有效</span>';
+            const typeTag = s.resourceType === 'file'
+                ? '<span class="tag tag-blue">文件</span>'
+                : '<span class="tag tag-orange">文件夹</span>';
+            const targetLabel = s.targetType === 'all' ? '所有人' :
+                                s.targetType === 'department' ? '本部门' :
+                                s.targetType === 'user' ? '员工 #' + s.targetId : (s.targetType || '-');
+            const creatorName = s.createdBy === currentUserId ? '我' : ('用户 #' + s.createdBy);
+            return `<tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="color:var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+                        ${typeTag} #${s.resourceId} ${escapeHtml(s.resourceName || '')}
+                    </div>
+                </td>
+                <td>${escapeHtml(creatorName)}</td>
+                <td>${targetLabel}</td>
+                <td style="color:var(--text-muted);">${s.expireTime ? s.expireTime.substring(0,16) : '永久'}</td>
+                <td>${s.hasPassword ? '<span style="color:var(--success);">有</span>' : '<span style="color:var(--text-muted);">无</span>'}</td>
+                <td>${statusTag}</td>
+                <td style="color:var(--text-muted);">${s.createdAt ? s.createdAt.substring(0,16) : '-'}</td>
+                <td>
+                    <div class="table-actions">
+                        ${s.shareToken ? '<button class="btn btn-ghost btn-sm" onclick="copyLink(\'' + s.shareToken + '\')">复制链接</button>' : ''}
+                        ${withCancel && s.isActive ? '<button class="btn btn-danger btn-sm" onclick="cancelShare(' + s.id + ')">取消</button>' : ''}
+                    </div>
+                </td>
+            </tr>`;
+        }
+
+        function renderMine() {
+            if (currentTab !== 'mine') return;
+            const tbody = document.getElementById('shareTbody');
+            if (myShares.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">您尚未发起任何共享</td></tr>';
+            } else {
+                tbody.innerHTML = myShares.map(s => buildShareRow(s, true)).join('');
+            }
+            document.getElementById('mineCount').textContent = myShares.length;
+        }
+
+        function renderReceived() {
+            if (currentTab !== 'received') return;
+            const tbody = document.getElementById('shareTbody');
+            if (receivedShares.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">暂无他人共享给您的记录</td></tr>';
+            } else {
+                tbody.innerHTML = receivedShares.map(s => buildShareRow(s, false)).join('');
+            }
+        }
+
+        function renderPending() {
+            if (currentTab !== 'pending') return;
+            const tbody = document.getElementById('shareTbody');
+            if (pendingApprovals.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">暂无申请记录</td></tr>';
+                return;
+            }
+            tbody.innerHTML = pendingApprovals.map(p => {
+                const typeLabel = p.resourceType === 'file' ? '文件' : '文件夹';
+                let statusTag = '';
+                let statusDetail = '';
+                if (p.status === 'pending') {
+                    statusTag = '<span class="tag tag-orange">待审批</span>';
+                    statusDetail = '<button class="btn btn-danger btn-sm" onclick="cancelShareApplication(' + p.id + ')">撤回</button>';
+                } else if (p.status === 'approved') {
+                    statusTag = '<span class="tag tag-green">已通过</span>';
+                    statusDetail = p.approverId ? '审批人 #' + p.approverId : '';
+                    if (p.approvedAt) {
+                        statusDetail += ' · ' + p.approvedAt.substring(0, 16);
+                    }
+                    if (p.approvalRemark) {
+                        statusDetail += '<div style="font-size:12px;color:var(--success);margin-top:2px;">' + escapeHtml(p.approvalRemark) + '</div>';
+                    }
+                } else if (p.status === 'rejected') {
+                    statusTag = '<span class="tag tag-red">已驳回</span>';
+                    statusDetail = p.approverId ? '审批人 #' + p.approverId : '';
+                    if (p.approvedAt) {
+                        statusDetail += ' · ' + p.approvedAt.substring(0, 16);
+                    }
+                    if (p.approvalRemark) {
+                        statusDetail += '<div style="font-size:12px;color:var(--error);margin-top:2px;">' + escapeHtml(p.approvalRemark) + '</div>';
+                    }
+                }
+                const targetLabel = p.targetType === 'all' ? '所有人' :
+                                    p.targetType === 'department' ? '本部门' :
+                                    p.targetType === 'user' ? '员工 #' + p.targetId : (p.targetType || '-');
+                return `<tr>
+                    <td>${typeLabel} #${p.resourceId}${p.resourceName ? ' ' + escapeHtml(p.resourceName) : ''}</td>
+                    <td>${targetLabel}</td>
+                    <td style="color:var(--text-muted);">${escapeHtml(p.remark || '（无备注）')}</td>
+                    <td style="color:var(--text-muted);">${p.expireTime ? p.expireTime.substring(0,16) : '永久'}</td>
+                    <td style="color:var(--text-muted);">${p.appliedAt ? p.appliedAt.substring(0,16) : '-'}</td>
+                    <td>${statusTag}</td>
+                    <td style="font-size:12px;color:var(--text-secondary);">${statusDetail}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+            const map = { mine: 0, received: 1, pending: 2 };
+            const idx = map[tab] || 0;
+            const tabs = document.querySelectorAll('.tab');
+            if (tabs[idx]) tabs[idx].classList.add('active');
+            renderHeaders(tab);
+            if (tab === 'mine') renderMine();
+            else if (tab === 'received') renderReceived();
+            else renderPending();
+        }
+
+        async function cancelShareApplication(id) {
+            if (!confirm('确定撤回此共享申请？')) return;
+            try {
+                const res = await fetch('/api/shares/approvals/' + id + '?userId=' + currentUserId, {method: 'DELETE'});
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('已撤回', 'success');
+                    loadPending();
+                } else {
+                    showToast(data.error || '撤回失败', 'error');
+                }
+            } catch (e) { showToast('撤回失败', 'error'); }
+        }
+
+        function openCreateShareModal() {
+            document.getElementById('resourceId').innerHTML = '<option value="">加载中...</option>';
+            document.getElementById('resourceType').value = 'file';
+            document.getElementById('targetType').value = 'all';
+            document.getElementById('targetId').value = '';
+            document.getElementById('shareExpire').value = '30';
+            document.getElementById('sharePassword').value = '';
+            document.getElementById('shareRemark').value = '';
+            document.getElementById('targetUserGroup').style.display = 'none';
+            openModal('createShareModal');
+            loadMyResources('file');
+        }
+
+        async function loadMyResources(type) {
+            const select = document.getElementById('resourceId');
+            select.innerHTML = '<option value="">加载中...</option>';
+            try {
+                let url;
+                if (type === 'file') {
+                    url = '/api/files/mine?userId=' + currentUserId;
+                } else {
+                    url = '/api/folders/all?ownerId=' + currentUserId;
+                    const res = await fetch('/api/folders/all');
+                    if (res.ok) {
+                        const all = await res.json();
+                        const myFolders = all.filter(f => f.createdBy === currentUserId || f.ownerId === currentUserId);
+                        renderResourceOptions(myFolders, 'folder');
+                        return;
+                    }
+                    select.innerHTML = '<option value="">暂无文件夹</option>';
+                    return;
+                }
+                const res = await fetch(url);
+                if (res.ok) {
+                    const list = await res.json();
+                    if (!list || list.length === 0) {
+                        select.innerHTML = '<option value="">您还没有' + (type === 'file' ? '文件' : '文件夹') + '</option>';
+                        return;
+                    }
+                    renderResourceOptions(list, type);
+                } else {
+                    select.innerHTML = '<option value="">加载失败</option>';
+                }
+            } catch (e) {
+                select.innerHTML = '<option value="">加载失败</option>';
+            }
+        }
+
+        function renderResourceOptions(list, type) {
+            const select = document.getElementById('resourceId');
+            select.innerHTML = '<option value="">请选择...</option>' +
+                list.map(r => `<option value="${r.id}">#${r.id} - ${escapeHtml(r.name || '(无名称)')}</option>`).join('');
+        }
+
+        function onResourceTypeChange() {
+            const type = document.getElementById('resourceType').value;
+            loadMyResources(type);
+        }
+
+        document.getElementById('targetType').addEventListener('change', function() {
+            document.getElementById('targetUserGroup').style.display = this.value === 'user' ? 'block' : 'none';
+        });
+
+        async function submitShare() {
+            const resourceId = parseInt(document.getElementById('resourceId').value);
+            const resourceType = document.getElementById('resourceType').value;
+            const targetType = document.getElementById('targetType').value;
+            const targetId = document.getElementById('targetId').value;
+            const expireDays = parseInt(document.getElementById('shareExpire').value);
+            const password = document.getElementById('sharePassword').value.trim();
+            const remark = document.getElementById('shareRemark').value.trim();
+
+            if (!resourceId) { showToast('请选择资源', 'error'); return; }
+
+            // 计算过期时间
+            const expireTime = expireDays === -1 ? null : new Date(Date.now() + expireDays * 86400000).toISOString().slice(0, 19);
+
+            try {
+                const res = await fetch('/api/shares', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        userId: currentUserId,
+                        resourceType: resourceType,
+                        resourceId: resourceId,
+                        targetType: targetType,
+                        targetId: targetType === 'user' ? parseInt(targetId) : null,
+                        expireTime: expireTime,
+                        password: password || null,
+                        remark: remark
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    closeModal('createShareModal');
+                    if (data.status === 'pending') {
+                        showToast('已提交，等待部门管理员审批', 'success');
+                    } else {
+                        showToast('分享已创建', 'success');
+                    }
+                    await loadMyShares();
+                } else {
+                    showToast(data.error || '提交失败', 'error');
+                }
+            } catch (e) { showToast('提交失败', 'error'); }
+        }
+
+        function copyLink(token) {
+            const url = window.location.origin + '/share/' + token;
+            navigator.clipboard.writeText(url).then(() => showToast('链接已复制', 'success'))
+                .catch(() => showToast('复制失败：' + url, 'error'));
+        }
+
+        async function cancelShare(shareId) {
+            if (!confirm('确定取消此共享？')) return;
+            try {
+                const res = await fetch('/api/shares/' + shareId + '?userId=' + currentUserId, {method: 'DELETE'});
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('已取消', 'success');
+                    loadMyShares();
+                } else {
+                    showToast(data.error || '操作失败', 'error');
+                }
+            } catch (e) { showToast('操作失败', 'error'); }
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast active ' + type;
+            setTimeout(() => t.classList.remove('active'), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

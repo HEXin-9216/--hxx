@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>部门管理 - 超级管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 480px; max-width: 90%; }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-input, .form-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 2000; display: none; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); float: right; }
+        .modal-close:hover { color: var(--text-primary); }
+        .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>首页</a>
+                <a href="/admin/departments" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>部门管理</a>
+                <a href="/admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>用户管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>全局文件</a>
+                <a href="/admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>回收站</a>
+                <a href="/admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>共享管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">系统</div>
+                <a href="/admin/logs" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>日志审计</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">部门管理</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索部门..." id="searchInput" oninput="handleSearch()">
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    新增部门
+                </button>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>部门名称</th>
+                                <th>描述</th>
+                                <th>根目录路径</th>
+                                <th>部门管理员</th>
+                                <th>用户数量</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deptTableBody">
+                            <tr><td colspan="7" style="text-align:center; padding: 32px; color: var(--text-muted);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 新增/编辑部门弹窗 -->
+    <div class="modal-overlay" id="deptModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('deptModal')">&times;</button>
+            <div class="modal-header" id="modalTitle">新增部门</div>
+            <div class="modal-body">
+                <input type="hidden" id="editDeptId">
+                <div class="form-group">
+                    <label class="form-label">部门名称 <span style="color: var(--error);">*</span></label>
+                    <input type="text" class="form-input" id="deptNameInput" placeholder="请输入部门名称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">部门描述</label>
+                    <input type="text" class="form-input" id="deptDescInput" placeholder="请输入部门描述（可选）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">部门管理员</label>
+                    <select class="form-select" id="deptAdminSelect">
+                        <option value="">不指定</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('deptModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveDepartment()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let allDepartments = [];
+        let allUsers = [];
+        let currentEditingId = null;
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadUsers();
+            await loadDepartments();
+        });
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users');
+                allUsers = await res.json();
+            } catch (e) {
+                allUsers = [];
+            }
+        }
+
+        async function loadDepartments() {
+            try {
+                const res = await fetch('/api/departments');
+                allDepartments = await res.json();
+                renderTable(allDepartments);
+            } catch (e) {
+                renderError('加载部门数据失败');
+            }
+        }
+
+        function renderTable(departments) {
+            const tbody = document.getElementById('deptTableBody');
+            if (!departments || departments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                    <div>暂无部门</div><div style="font-size:12px;margin-top:8px;">点击"新增部门"按钮创建第一个部门</div>
+                </div></td></tr>`;
+                return;
+            }
+            tbody.innerHTML = departments.map(dept => {
+                const createdAt = dept.createdAt ? new Date(dept.createdAt).toLocaleDateString('zh-CN') : '-';
+                const folderPath = dept.rootFolderId ? `/#/folder/${dept.rootFolderId}` : '-';
+                const adminName = dept.adminUserName || '<span style="color:var(--text-muted)">未指定</span>';
+                return `<tr>
+                    <td><strong>${escapeHtml(dept.name)}</strong></td>
+                    <td style="color:var(--text-secondary);font-size:13px;">${escapeHtml(dept.description || '-')}</td>
+                    <td style="color:var(--text-secondary);font-size:13px;">${dept.rootFolderId ? '根目录 #' + dept.rootFolderId : '-'}</td>
+                    <td><span class="tag tag-blue">${adminName}</span></td>
+                    <td>${dept.userCount || 0}</td>
+                    <td style="color:var(--text-muted);">${createdAt}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="openEditModal(${dept.id})">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete(${dept.id}, '${escapeHtml(dept.name)}')">删除</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function handleSearch() {
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (!keyword) {
+                renderTable(allDepartments);
+                return;
+            }
+            const filtered = allDepartments.filter(d =>
+                d.name.toLowerCase().includes(keyword) ||
+                (d.description && d.description.toLowerCase().includes(keyword))
+            );
+            renderTable(filtered);
+        }
+
+        function openCreateModal() {
+            currentEditingId = null;
+            document.getElementById('modalTitle').textContent = '新增部门';
+            document.getElementById('editDeptId').value = '';
+            document.getElementById('deptNameInput').value = '';
+            document.getElementById('deptDescInput').value = '';
+            populateAdminSelect(null);
+            document.getElementById('deptModal').classList.add('active');
+            document.getElementById('deptNameInput').focus();
+        }
+
+        async function openEditModal(id) {
+            currentEditingId = id;
+            const dept = allDepartments.find(d => d.id === id);
+            if (!dept) return;
+
+            document.getElementById('modalTitle').textContent = '编辑部门';
+            document.getElementById('editDeptId').value = id;
+            document.getElementById('deptNameInput').value = dept.name;
+            document.getElementById('deptDescInput').value = dept.description || '';
+            populateAdminSelect(dept.adminUserId);
+            document.getElementById('deptModal').classList.add('active');
+        }
+
+        function populateAdminSelect(selectedId) {
+            const select = document.getElementById('deptAdminSelect');
+            select.innerHTML = '<option value="">不指定</option>';
+            allUsers.forEach(user => {
+                if (user.role !== 'super_admin') {
+                    const opt = document.createElement('option');
+                    opt.value = user.id;
+                    opt.textContent = `${user.username}（${user.realName || user.username}）`;
+                    if (selectedId && selectedId == user.id) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        async function saveDepartment() {
+            const name = document.getElementById('deptNameInput').value.trim();
+            const description = document.getElementById('deptDescInput').value.trim();
+            const adminUserId = document.getElementById('deptAdminSelect').value;
+            const adminId = adminUserId ? parseInt(adminUserId) : null;
+
+            if (!name) { showToast('请输入部门名称', 'error'); return; }
+
+            const payload = { name, description };
+            if (adminId) payload.adminUserId = adminId;
+
+            const isEdit = currentEditingId !== null;
+            const url = isEdit ? `/api/departments/${currentEditingId}` : '/api/departments';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(isEdit ? '部门更新成功' : '部门创建成功', 'success');
+                    closeModal('deptModal');
+                    await loadDepartments();
+                } else {
+                    showToast(data.error || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+
+        async function confirmDelete(id, name) {
+            if (!confirm(`确定要删除部门「${name}」吗？\n\n注意：若该部门下还有用户，将无法删除。`)) return;
+            try {
+                const res = await fetch(`/api/departments/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('部门删除成功', 'success');
+                    await loadDepartments();
+                } else {
+                    showToast(data.error || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败: ' + e.message, 'error');
+            }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast active ${type}`;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+            }
+        });
+    </script>
+</body>
+</html>

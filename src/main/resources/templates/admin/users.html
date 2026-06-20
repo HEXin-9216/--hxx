@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 超级管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 520px; max-width: 90%; }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-input, .form-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 14px; box-sizing: border-box; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 2000; display: none; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-muted); float: right; }
+        .modal-close:hover { color: var(--text-primary); }
+        .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>首页</a>
+                <a href="/admin/departments" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>部门管理</a>
+                <a href="/admin/users" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>用户管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>全局文件</a>
+                <a href="/admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>回收站</a>
+                <a href="/admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>共享管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">系统</div>
+                <a href="/admin/logs" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>日志审计</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">用户管理</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索用户..." id="searchInput" oninput="handleSearch()">
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    新增用户
+                </button>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <select class="form-select" style="width: 160px;" id="filterDept" onchange="applyFilters()">
+                    <option value="">全部部门</option>
+                </select>
+                <select class="form-select" style="width: 160px;" id="filterRole" onchange="applyFilters()">
+                    <option value="">全部角色</option>
+                    <option value="dept_admin">部门管理员</option>
+                    <option value="employee">普通员工</option>
+                </select>
+                <select class="form-select" style="width: 130px;" id="filterStatus" onchange="applyFilters()">
+                    <option value="">全部状态</option>
+                    <option value="active">正常</option>
+                    <option value="locked">锁定</option>
+                </select>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户名</th>
+                                <th>真实姓名</th>
+                                <th>部门</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>最近登录</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody">
+                            <tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-muted);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size:13px; color:var(--text-muted);" id="totalCount">共 0 条记录</span>
+                    <div class="pagination" style="padding:0;" id="pagination"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 新增/编辑用户弹窗 -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal('userModal')">&times;</button>
+            <div class="modal-header" id="modalTitle">新增用户</div>
+            <div class="modal-body">
+                <input type="hidden" id="editUserId">
+                <div class="form-group">
+                    <label class="form-label">用户名 <span style="color:var(--error);">*</span></label>
+                    <input type="text" class="form-input" id="userNameInput" placeholder="请输入用户名（登录账号）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">真实姓名</label>
+                    <input type="text" class="form-input" id="realNameInput" placeholder="请输入真实姓名（可选）">
+                </div>
+                <div class="form-group" id="passwordGroup">
+                    <label class="form-label" id="passwordLabel">密码 <span style="color:var(--error);">*</span></label>
+                    <input type="password" class="form-input" id="passwordInput" placeholder="请输入密码（至少6位）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">部门</label>
+                    <select class="form-select" id="deptSelect">
+                        <option value="">未分配部门</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">角色</label>
+                    <select class="form-select" id="roleSelect">
+                        <option value="employee">普通员工</option>
+                        <option value="dept_admin">部门管理员</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('userModal')">取消</button>
+                <button class="btn btn-primary" onclick="saveUser()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let allUsers = [];
+        let filteredUsers = [];
+        let allDepts = [];
+        let currentPage = 1;
+        const pageSize = 10;
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadDepts();
+            await loadUsers();
+        });
+
+        async function loadDepts() {
+            try {
+                const res = await fetch('/api/departments');
+                allDepts = await res.json();
+                populateDeptSelect();
+                populateFilterDept();
+            } catch (e) {
+                allDepts = [];
+            }
+        }
+
+        function populateFilterDept() {
+            const select = document.getElementById('filterDept');
+            allDepts.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function populateDeptSelect(selectedId) {
+            const select = document.getElementById('deptSelect');
+            select.innerHTML = '<option value="">未分配部门</option>';
+            allDepts.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.name;
+                if (selectedId && selectedId == d.id) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users');
+                allUsers = await res.json();
+                applyFilters();
+            } catch (e) {
+                renderError('加载用户数据失败');
+            }
+        }
+
+        function applyFilters() {
+            const deptId = document.getElementById('filterDept').value;
+            const role = document.getElementById('filterRole').value;
+            const status = document.getElementById('filterStatus').value;
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            filteredUsers = allUsers.filter(u => {
+                if (deptId && u.departmentId != deptId) return false;
+                if (role && u.role !== role) return false;
+                if (status === 'locked' && !u.isLocked) return false;
+                if (status === 'active' && u.isLocked) return false;
+                if (keyword && !u.username.toLowerCase().includes(keyword) && !(u.realName && u.realName.toLowerCase().includes(keyword))) return false;
+                return true;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function handleSearch() {
+            applyFilters();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('userTableBody');
+            const total = filteredUsers.length;
+            document.getElementById('totalCount').textContent = `共 ${total} 条记录`;
+
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    <div>暂无符合条件的用户</div>
+                </div></td></tr>`;
+                renderPagination(0);
+                return;
+            }
+
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filteredUsers.slice(start, start + pageSize);
+
+            tbody.innerHTML = pageData.map(u => {
+                const roleMap = { super_admin: ['超级管理员', 'tag-red'], dept_admin: ['部门管理员', 'tag-orange'], employee: ['普通员工', 'tag-blue'] };
+                const [roleLabel, roleClass] = roleMap[u.role] || [u.role, 'tag-blue'];
+                const statusLabel = u.isLocked ? '锁定' : '正常';
+                const statusClass = u.isLocked ? 'tag-red' : 'tag-green';
+                const lastLogin = u.lastLoginTime ? new Date(u.lastLoginTime).toLocaleString('zh-CN') : '-';
+                const createdAt = u.createdAt ? new Date(u.createdAt).toLocaleDateString('zh-CN') : '-';
+                const deptName = u.departmentName || '<span style="color:var(--text-muted)">未分配</span>';
+                const realName = u.realName || '-';
+                const unlockBtn = u.isLocked
+                    ? `<button class="btn btn-ghost btn-sm" onclick="unlockUser(${u.id})">解锁</button>`
+                    : '';
+                return `<tr>
+                    <td><strong>${escapeHtml(u.username)}</strong></td>
+                    <td>${escapeHtml(realName)}</td>
+                    <td>${deptName}</td>
+                    <td><span class="tag ${roleClass}">${roleLabel}</span></td>
+                    <td><span class="tag ${statusClass}">${statusLabel}</span></td>
+                    <td style="color:var(--text-muted);font-size:12px;">${lastLogin}</td>
+                    <td style="color:var(--text-muted);">${createdAt}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="openEditModal(${u.id})">编辑</button>
+                            ${unlockBtn}
+                            <button class="btn btn-danger btn-sm" onclick="confirmDelete(${u.id}, '${escapeHtml(u.username)}')">删除</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            renderPagination(total);
+        }
+
+        function renderPagination(total) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) { pagination.innerHTML = ''; return; }
+
+            let html = '';
+            html += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">&lt;</button>`;
+
+            const maxBtns = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxBtns / 2));
+            let endPage = Math.min(totalPages, startPage + maxBtns - 1);
+            if (endPage - startPage < maxBtns - 1) startPage = Math.max(1, endPage - maxBtns + 1);
+
+            if (startPage > 1) { html += `<button onclick="goPage(1)">1</button>`; if (startPage > 2) html += `<button disabled>...</button>`; }
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+            }
+            if (endPage < totalPages) { if (endPage < totalPages - 1) html += `<button disabled>...</button>`; html += `<button onclick="goPage(${totalPages})">${totalPages}</button>`; }
+            html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">&gt;</button>`;
+            pagination.innerHTML = html;
+        }
+
+        function goPage(page) {
+            const totalPages = Math.ceil(filteredUsers.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        function openCreateModal() {
+            document.getElementById('modalTitle').textContent = '新增用户';
+            document.getElementById('editUserId').value = '';
+            document.getElementById('userNameInput').value = '';
+            document.getElementById('realNameInput').value = '';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordInput').placeholder = '请输入密码（至少6位）';
+            document.getElementById('passwordGroup').style.display = '';
+            document.getElementById('passwordLabel').innerHTML = '密码 <span style="color:var(--error);">*</span>';
+            document.getElementById('userNameInput').removeAttribute('disabled');
+            populateDeptSelect(null);
+            document.getElementById('roleSelect').value = 'employee';
+            document.getElementById('userModal').classList.add('active');
+            document.getElementById('userNameInput').focus();
+        }
+
+        function openEditModal(id) {
+            const user = allUsers.find(u => u.id === id);
+            if (!user) return;
+
+            document.getElementById('modalTitle').textContent = '编辑用户';
+            document.getElementById('editUserId').value = id;
+            document.getElementById('userNameInput').value = user.username;
+            document.getElementById('userNameInput').setAttribute('disabled', 'true');
+            document.getElementById('realNameInput').value = user.realName || '';
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordInput').placeholder = '留空则不修改密码';
+            document.getElementById('passwordLabel').innerHTML = '密码 <span style="color:var(--text-muted); font-weight:400;">（留空不修改）</span>';
+            populateDeptSelect(user.departmentId);
+            document.getElementById('roleSelect').value = user.role || 'employee';
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        async function saveUser() {
+            const isEdit = !!document.getElementById('editUserId').value;
+            const id = document.getElementById('editUserId').value;
+            const username = document.getElementById('userNameInput').value.trim();
+            const realName = document.getElementById('realNameInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            const deptId = document.getElementById('deptSelect').value;
+            const role = document.getElementById('roleSelect').value;
+
+            if (!isEdit && !username) { showToast('请输入用户名', 'error'); return; }
+            if (!isEdit && (!password || password.length < 6)) { showToast('密码长度不能少于6位', 'error'); return; }
+            if (isEdit && password && password.length < 6) { showToast('密码长度不能少于6位', 'error'); return; }
+
+            const payload = { realName, role };
+            if (!isEdit) payload.username = username;
+            if (password) payload.password = password;
+            if (deptId) payload.departmentId = parseInt(deptId);
+
+            const url = isEdit ? `/api/users/${id}` : '/api/users';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            try {
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(isEdit ? '用户更新成功' : '用户创建成功', 'success');
+                    closeModal('userModal');
+                    await loadUsers();
+                } else {
+                    showToast(data.error || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+
+        async function confirmDelete(id, username) {
+            if (!confirm(`确定要删除用户「${username}」吗？此操作不可恢复。`)) return;
+            try {
+                const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('用户删除成功', 'success');
+                    await loadUsers();
+                } else {
+                    showToast(data.error || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败: ' + e.message, 'error');
+            }
+        }
+
+        async function unlockUser(id) {
+            if (!confirm('确定要解锁该用户吗？')) return;
+            try {
+                const res = await fetch(`/api/users/${id}/unlock`, { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('用户已解锁', 'success');
+                    await loadUsers();
+                } else {
+                    showToast(data.error || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast active ${type}`;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text && text !== 0) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+        });
+    </script>
+</body>
+</html>

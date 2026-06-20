@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件分享</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        :root {
+            --bg-primary: #f5f7fa;
+            --bg-card: #ffffff;
+            --bg-hover: #f0f4f8;
+            --text-primary: #1a1a2e;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --border-subtle: #e5e7eb;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --accent-glow: rgba(79, 70, 229, 0.1);
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --error: #ef4444;
+            --error-bg: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .share-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .share-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .share-icon {
+            width: 72px;
+            height: 72px;
+            background: var(--accent-glow);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .share-icon svg {
+            width: 36px;
+            height: 36px;
+            color: var(--accent);
+        }
+
+        .share-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .share-subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* 备注区域 */
+        .remark-box {
+            background: linear-gradient(135deg, var(--accent-glow), rgba(79, 70, 229, 0.05));
+            border: 1px solid rgba(79, 70, 229, 0.2);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+        }
+
+        .remark-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .remark-content {
+            font-size: 15px;
+            color: var(--text-primary);
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .resource-info {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .resource-name {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .resource-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        .error-message {
+            background: var(--error-bg);
+            color: var(--error);
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .success-message {
+            background: var(--success-bg);
+            color: var(--success);
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .file-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .file-item-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-glow);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-item-icon svg {
+            width: 20px;
+            height: 20px;
+            color: var(--accent);
+        }
+
+        .file-item-info {
+            flex: 1;
+        }
+
+        .file-item-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .file-item-size {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 2000;
+            display: none;
+        }
+
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="share-card">
+            <div class="share-header">
+                <div class="share-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="18" cy="5" r="3"/>
+                        <circle cx="6" cy="12" r="3"/>
+                        <circle cx="18" cy="19" r="3"/>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                    </svg>
+                </div>
+                <h1 class="share-title">文件分享</h1>
+                <p class="share-subtitle" id="subtitle">正在加载分享内容...</p>
+            </div>
+
+            <!-- 备注区域 -->
+            <div class="remark-box" id="remarkBox" style="display: none;">
+                <div class="remark-label">分享备注</div>
+                <div class="remark-content" id="remarkContent"></div>
+            </div>
+
+            <div id="content"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const shareToken = window.location.pathname.split('/share/')[1];
+        let currentPassword = null;  // 存储用于访问分享的密码
+        let shareBasicInfo = null;   // 存储分享基本信息（包括备注）
+
+        async function init() {
+            if (!shareToken) {
+                showError('分享链接无效');
+                return;
+            }
+
+            try {
+                // 首先获取分享基本信息（不验证密码）
+                const res = await fetch(`/api/shares/${shareToken}`);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showError(data.error || '分享不存在或已失效');
+                    return;
+                }
+
+                // 保存基本信息
+                shareBasicInfo = data;
+
+                // 如果有密码，显示密码输入框
+                if (data.hasPassword) {
+                    showPasswordForm(data);
+                } else {
+                    // 无密码，直接显示内容
+                    showContent(data);
+                }
+            } catch (e) {
+                showError('加载分享内容失败');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('content').innerHTML = `
+                <div class="error-message">${message}</div>
+            `;
+            document.getElementById('subtitle').textContent = '加载失败';
+            document.getElementById('remarkBox').style.display = 'none';
+        }
+
+        function showRemark(remark) {
+            const remarkBox = document.getElementById('remarkBox');
+            const remarkContent = document.getElementById('remarkContent');
+
+            if (remark && remark.trim()) {
+                remarkContent.textContent = remark;
+                remarkBox.style.display = 'block';
+            } else {
+                remarkBox.style.display = 'none';
+            }
+        }
+
+        function showPasswordForm(data) {
+            // 显示备注
+            showRemark(data.remark);
+
+            document.getElementById('subtitle').textContent = '此分享已设置密码保护';
+            document.getElementById('content').innerHTML = `
+                <div class="form-group">
+                    <label class="form-label">请输入访问密码</label>
+                    <input type="password" class="form-input" id="passwordInput" placeholder="请输入密码">
+                </div>
+                <button class="btn btn-primary" onclick="accessWithPassword()">确认访问</button>
+            `;
+            document.getElementById('passwordInput').focus();
+        }
+
+        async function accessWithPassword() {
+            const password = document.getElementById('passwordInput').value;
+            const shareToken = window.location.pathname.split('/share/')[1];
+
+            if (!password) {
+                showToast('请输入密码', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/shares/${shareToken}/content?password=${encodeURIComponent(password)}`);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showToast(data.error || '密码错误', 'error');
+                    return;
+                }
+
+                // 保存密码用于下载
+                currentPassword = password;
+                // 使用保存的备注信息
+                data.remark = shareBasicInfo ? shareBasicInfo.remark : null;
+                showFileContent(data);
+            } catch (e) {
+                showToast('访问失败', 'error');
+            }
+        }
+
+        function showContent(data) {
+            document.getElementById('subtitle').textContent = '分享内容';
+            showRemark(data.remark);
+
+            // 如果有密码保护，显示密码输入框
+            if (data.hasPassword) {
+                showPasswordForm(data);
+            } else {
+                // 无密码，直接加载内容
+                loadShareContent(shareToken, null);
+            }
+        }
+
+        async function loadShareContent(token, password) {
+            try {
+                let url = `/api/shares/${token}/content`;
+                if (password) {
+                    url += `?password=${encodeURIComponent(password)}`;
+                }
+
+                const res = await fetch(url);
+                const contentData = await res.json();
+
+                if (!res.ok) {
+                    showError(contentData.error || '加载内容失败');
+                    return;
+                }
+
+                // 使用保存的备注信息（备注只保存在 Share 表中）
+                contentData.remark = shareBasicInfo ? shareBasicInfo.remark : null;
+                showFileContent(contentData);
+            } catch (e) {
+                showError('加载分享内容失败');
+            }
+        }
+
+        function showFileContent(data) {
+            const size = formatFileSize(data.fileSize);
+
+            // 显示备注
+            showRemark(data.remark);
+
+            document.getElementById('subtitle').textContent = '分享内容';
+            document.getElementById('content').innerHTML = `
+                <div class="success-message">验证成功，正在加载文件...</div>
+                <div class="resource-info">
+                    <div class="resource-name">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14,2 14,8 20,8"/>
+                        </svg>
+                        ${escapeHtml(data.name)}
+                    </div>
+                    <div class="resource-meta">大小: ${size}</div>
+                </div>
+                <button class="btn btn-primary" onclick="downloadFile('${escapeHtml(data.name)}')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7,10 12,15 17,10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    下载文件
+                </button>
+            `;
+        }
+
+        function downloadFile(fileName) {
+            const shareToken = window.location.pathname.split('/share/')[1];
+            let url = `/api/shares/${shareToken}/download`;
+            if (currentPassword) {
+                url += `?password=${encodeURIComponent(currentPassword)}`;
+            }
+
+            // 使用 fetch 下载文件并保存
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('下载失败');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName || 'download';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                })
+                .catch(err => {
+                    showToast('下载失败: ' + err.message, 'error');
+                });
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast active ${type}`;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>

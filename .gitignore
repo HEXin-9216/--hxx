@@ -1,0 +1,54 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+# =========================
+# 自定义追加：运行时产生的临时文件与本地数据
+# =========================
+
+# 忽略所有日志文件
+*.log
+*.err
+
+# 忽略本地运行产生的数据和存储目录
+backup_session_timeout/
+bak/
+data/
+storage/
+
+# 忽略临时缓存和凭证文件
+cookies.txt
+captcha.png
+
+# 忽略本地测试用的文档 (可以根据需要自行增删)
+*.docx

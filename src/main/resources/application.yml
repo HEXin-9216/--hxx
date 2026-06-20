@@ -1,0 +1,68 @@
+spring:
+  thymeleaf:
+    cache: false
+
+  application:
+    name: EnterpriseDocumentStorageAndSharingPlatform
+
+  # H2 Database Configuration
+  datasource:
+    url: jdbc:h2:file:./data/enterprise_doc_db
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  # H2 Console（仅开发阶段临时启用，生产环境务必关闭）
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  # JPA Configuration
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      mode: always
+      continue-on-error: true
+
+  # File Upload Configuration
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+  # Session 超时配置：10分钟无操作则 Session 失效
+  session:
+    timeout: 10m
+
+# Custom Application Properties
+app:
+  storage:
+    path: ./storage
+  upload:
+    # 文件夹级是否默认需要审批（Hibernate 会自动把新字段加在 Folder 上）
+    default-requires-approval: false
+  # 文件加密配置
+  encryption:
+    # 是否启用文件加密存储（true=启用，false=禁用）
+    enabled: true
+    # 加密主密码（建议使用强密码，包含大小写字母、数字和特殊字符）
+    password: "EnterpriseDocSecure2026!"
+  # AI 总结配置（通义千问 DashScope）
+  ai:
+    enabled: true
+    api-key: "sk-ws-H.RPMHYIP.1P5H.MEQCIBRFxBuSrrYN9yvGQ6IAomDHHiulHp0vryRC9pApdeoBAiBQJgkJtICN2MKBZxV640jCfrEimfMlRXKv5Ew_NPowaQ"
+    base-url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model: "qwen-plus"
+    max-tokens: 1000
+    timeout: 60
+

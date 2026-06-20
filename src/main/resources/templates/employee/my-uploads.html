@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的上传 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .tag { padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+        .tag-orange { background: #fff3e0; color: #f57c00; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-red { background: #ffebee; color: #c62828; }
+        .tag-gray { background: #f5f5f5; color: #757575; }
+        .stat-card-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card-row .stat-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 16px 20px; }
+        .stat-card-row .stat-label { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+        .stat-card-row .stat-value { font-size: 24px; font-weight: 700; }
+        .stat-card-row .stat-value.pending { color: #f57c00; }
+        .stat-card-row .stat-value.approved { color: #2e7d32; }
+        .stat-card-row .stat-value.rejected { color: #c62828; }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <div class="sidebar-logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+        </div>
+        <span class="sidebar-title">企业文档平台</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <a href="/employee/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+        </div>
+        <div class="nav-section">
+            <div class="nav-section-title">文件</div>
+            <a href="/employee/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>部门文件</a>
+            <a href="/employee/personal-files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>私人文件</a>
+            <a href="/employee/file-versions" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>版本历史</a>
+            <a href="/employee/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            <a href="/employee/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>我的共享</a>
+            <a href="/employee/my-uploads" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>我的上传</a>
+        </div>
+    </nav>
+
+    <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+        <a href="/employee/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+        <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+    </div>
+</aside>
+
+<main class="main-content">
+    <header class="main-header">
+        <div class="header-left">
+            <h1 class="page-title">我的上传</h1>
+        </div>
+        <div class="header-right">
+            <div class="tabs">
+                <button class="tab active" data-filter="all">全部</button>
+                <button class="tab" data-filter="pending">待审批</button>
+                <button class="tab" data-filter="approved">已通过</button>
+                <button class="tab" data-filter="rejected">已拒绝</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-content">
+        <div class="stat-card-row">
+            <div class="stat-card">
+                <div class="stat-label">待审批</div>
+                <div class="stat-value pending" id="statPending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">已通过</div>
+                <div class="stat-value approved" id="statApproved">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">已拒绝</div>
+                <div class="stat-value rejected" id="statRejected">0</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="table-container">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>文件名</th>
+                        <th>目标文件夹</th>
+                        <th>大小</th>
+                        <th>申请时间</th>
+                        <th>处理时间</th>
+                        <th>状态</th>
+                        <th>审批人</th>
+                        <th>备注</th>
+                    </tr>
+                    </thead>
+                    <tbody id="uploadTbody">
+                        <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    let allUploads = [];
+    let currentFilter = 'all';
+
+    function escapeHtml(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtSize(b) {
+        if (!b || b === 0) return '-';
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+        return (b / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+    }
+
+    function fmtTime(s) {
+        if (!s) return '-';
+        return s.substring(0, 16).replace('T', ' ');
+    }
+
+    function statusTag(status) {
+        if (status === 'pending') return '<span class="tag tag-orange">待审批</span>';
+        if (status === 'approved') return '<span class="tag tag-green">已通过</span>';
+        if (status === 'rejected') return '<span class="tag tag-red">已拒绝</span>';
+        return '<span class="tag tag-gray">' + escapeHtml(status || '-') + '</span>';
+    }
+
+    async function loadUploads() {
+        try {
+            const res = await fetch('/api/files/approvals/my-uploads', { credentials: 'same-origin' });
+            if (!res.ok) {
+                document.getElementById('uploadTbody').innerHTML =
+                    '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--error);">加载失败（HTTP ' + res.status + '）</td></tr>';
+                return;
+            }
+            allUploads = await res.json();
+            render();
+        } catch (e) {
+            document.getElementById('uploadTbody').innerHTML =
+                '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--error);">加载失败：' + escapeHtml(e.message) + '</td></tr>';
+        }
+    }
+
+    function render() {
+        const list = currentFilter === 'all' ? allUploads : allUploads.filter(u => u.status === currentFilter);
+
+        document.getElementById('statPending').textContent = allUploads.filter(u => u.status === 'pending').length;
+        document.getElementById('statApproved').textContent = allUploads.filter(u => u.status === 'approved').length;
+        document.getElementById('statRejected').textContent = allUploads.filter(u => u.status === 'rejected').length;
+
+        const tbody = document.getElementById('uploadTbody');
+        if (!list || list.length === 0) {
+            const msg = allUploads.length === 0 ? '暂无上传申请记录' : '当前筛选下无数据';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">' + msg + '</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = list.map(u => `
+            <tr>
+                <td><strong>${escapeHtml(u.fileName || '-')}</strong></td>
+                <td style="color:var(--text-muted);">#${u.folderId ?? '-'}</td>
+                <td>${fmtSize(u.fileSize)}</td>
+                <td>${fmtTime(u.appliedAt)}</td>
+                <td>${fmtTime(u.approvedAt)}</td>
+                <td>${statusTag(u.status)}</td>
+                <td>${u.approverName ? escapeHtml(u.approverName) : (u.approverId ? '管理员 #' + u.approverId : '-')}</td>
+                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(u.remark || '')}">${escapeHtml(u.remark || '-')}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.querySelectorAll('.tab[data-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab[data-filter]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            render();
+        });
+    });
+
+    window.addEventListener('DOMContentLoaded', loadUploads);
+</script>
+</body>
+</html>

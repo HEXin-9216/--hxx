@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .profile-layout { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+        .profile-sidebar { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 24px; text-align: center; }
+        .profile-avatar { width: 100px; height: 100px; background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; margin: 0 auto 16px; color: white; }
+        .profile-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .profile-role { color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; }
+        .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
+        .profile-stat { text-align: center; }
+        .profile-stat-value { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+        .profile-stat-label { font-size: 11px; color: var(--text-muted); }
+        .profile-content { display: flex; flex-direction: column; gap: 24px; }
+        .settings-section { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 24px; }
+        .settings-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
+        .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
+        .file-item { display: flex; flex-direction: column; align-items: center; padding: 16px; border-radius: 10px; cursor: default; transition: all 0.15s; }
+        .file-item:hover { background: var(--bg-hover); }
+        .file-icon { width: 64px; height: 64px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; background: var(--warning-bg); border-radius: 12px; }
+        .file-icon svg { width: 32px; height: 32px; color: var(--warning); }
+        .file-name { font-size: 13px; text-align: center; word-break: break-word; max-width: 100px; }
+        .file-size { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+        .tag { padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-red { background: #ffebee; color: #c62828; }
+        .tag-orange { background: #fff3e0; color: #f57c00; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/employee/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件</div>
+                <a href="/employee/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>部门文件</a>
+                <a href="/employee/file-versions" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/></svg>版本历史</a>
+                <a href="/employee/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+                <a href="/employee/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/></svg>我的共享</a>
+                <a href="/employee/my-uploads" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>我的上传</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/employee/profile" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">个人中心</h1>
+            </div>
+            <div class="header-right">
+                <div class="tabs">
+                    <button class="tab active">部门文件</button>
+                    <button class="tab">我的共享</button>
+                    <button class="tab">个人设置</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div class="profile-layout">
+                <div class="profile-sidebar">
+                    <div class="profile-avatar" id="profileAvatar">?</div>
+                    <div class="profile-name" id="profileName">-</div>
+                    <div class="profile-role" id="profileRole">-</div>
+                    <div class="profile-stats">
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statMyFiles">0</div>
+                            <div class="profile-stat-label">部门文件</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statMyShares">0</div>
+                            <div class="profile-stat-label">共享记录</div>
+                        </div>
+                        <div class="profile-stat">
+                            <div class="profile-stat-value" id="statRecycleBin">0</div>
+                            <div class="profile-stat-label">回收站</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-content">
+                    <div class="settings-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 class="settings-title" style="margin: 0; padding: 0; border: none;">部门文件</h3>
+                            <button class="btn btn-primary btn-sm" onclick="window.location.href='/employee/files'">进入文件</button>
+                        </div>
+                        <div id="myFilesGrid" class="file-grid">
+                            <div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--text-muted);">加载中...</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 class="settings-title" style="margin: 0; padding: 0; border: none;">我的共享</h3>
+                            <button class="btn btn-primary btn-sm" onclick="window.location.href='/employee/shares'">查看全部</button>
+                        </div>
+                        <div id="mySharesList" style="padding: 16px; background: var(--bg-input); border-radius: 10px;">
+                            <div style="text-align:center;padding:24px;color:var(--text-muted);">加载中...</div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3 class="settings-title">修改密码</h3>
+                        <div class="form-row">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">当前密码</label>
+                                <input type="password" class="form-input" id="oldPassword" placeholder="请输入当前密码">
+                            </div>
+                        </div>
+                        <div class="form-row" style="margin-top: 16px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">新密码</label>
+                                <input type="password" class="form-input" id="newPassword" placeholder="请输入新密码">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">确认新密码</label>
+                                <input type="password" class="form-input" id="confirmPassword" placeholder="请再次输入新密码">
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <button class="btn btn-primary" onclick="changePassword()">保存修改</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3 class="settings-title">个人资料</h3>
+                        <div class="form-row">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-input" id="username" disabled>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">真实姓名</label>
+                                <input type="text" class="form-input" id="realName">
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px;">
+                            <button class="btn btn-primary" onclick="updateProfile()">保存修改</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentUserId = null;
+        async function init() {
+            try {
+                const me = await fetch('/api/me').then(r => r.ok ? r.json() : null);
+                if (me) {
+                    currentUserId = me.userId;
+                    document.getElementById('profileName').textContent = me.realName || me.username;
+                    document.getElementById('profileRole').textContent = (me.role || 'employee') + (me.departmentId ? ' · 部门 #' + me.departmentId : '');
+                    document.getElementById('profileAvatar').textContent = (me.realName || me.username || '?').substring(0, 1);
+                    document.getElementById('username').value = me.username || '';
+                    document.getElementById('realName').value = me.realName || '';
+                }
+            } catch (e) { /* ignore */ }
+            if (currentUserId) { await Promise.all([loadMyFiles(), loadMyShares()]); }
+        }
+
+        async function loadMyFiles() {
+            let files = [];
+            try {
+                const res = await fetch('/api/files/mine?userId=' + currentUserId);
+                if (res.ok) files = await res.json();
+            } catch (e) { /* ignore */ }
+            document.getElementById('statMyFiles').textContent = files.length;
+            const grid = document.getElementById('myFilesGrid');
+            if (files.length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--text-muted);">暂无文件</div>';
+                return;
+            }
+            grid.innerHTML = files.slice(0, 8).map(f => {
+                const name = f.name || '';
+                return '<div class="file-item">' +
+                    '<div class="file-icon" style="background:var(--accent-glow);">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>' +
+                    '</div>' +
+                    '<div class="file-name" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</div>' +
+                    '<div class="file-size">' + formatSize(f.fileSize) + '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        async function loadMyShares() {
+            let shares = [];
+            try {
+                const res = await fetch('/api/shares/my?userId=' + currentUserId);
+                if (res.ok) shares = await res.json();
+            } catch (e) { /* ignore */ }
+            document.getElementById('statMyShares').textContent = shares.length;
+            const list = document.getElementById('mySharesList');
+            if (shares.length === 0) {
+                list.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);">暂无共享记录</div>';
+                return;
+            }
+            list.innerHTML = shares.slice(0, 5).map(s => {
+                const expired = s.expireTime && new Date(s.expireTime) < new Date();
+                const status = !s.isActive ? '<span class="tag tag-red">已取消</span>' : (expired ? '<span class="tag tag-red">已过期</span>' : '<span class="tag tag-green">有效</span>');
+                return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="color:var(--accent);flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>' +
+                    '<span style="flex:1;">资源 #' + s.resourceId + ' · ' + (s.resourceType || 'file') + '</span>' + status + '</div>';
+            }).join('');
+        }
+
+        async function changePassword() {
+            const oldP = document.getElementById('oldPassword').value;
+            const newP = document.getElementById('newPassword').value;
+            const confP = document.getElementById('confirmPassword').value;
+            if (!oldP || !newP) { alert('请输入完整密码信息'); return; }
+            if (newP !== confP) { alert('两次输入的新密码不一致'); return; }
+            try {
+                const res = await fetch('/api/password/change', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'oldPassword=' + encodeURIComponent(oldP) + '&newPassword=' + encodeURIComponent(newP)
+                });
+                const data = await res.json();
+                alert(data.message || (data.success ? '修改成功' : '修改失败'));
+                if (data.success) {
+                    document.getElementById('oldPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                }
+            } catch (e) { alert('网络错误'); }
+        }
+
+        async function updateProfile() {
+            const realName = document.getElementById('realName').value.trim();
+            try {
+                const res = await fetch('/api/profile/update', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'realName=' + encodeURIComponent(realName)
+                });
+                const data = await res.json();
+                alert(data.message || (data.success ? '已保存' : '保存失败'));
+                if (data.success) {
+                    document.getElementById('profileName').textContent = realName;
+                    document.getElementById('profileAvatar').textContent = (realName || '?').substring(0, 1);
+                }
+            } catch (e) { alert('网络错误'); }
+        }
+
+        function escapeHtml(text) { if (text == null) return ''; return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        function formatSize(bytes) { if (!bytes) return ''; if (bytes < 1024) return bytes + ' B'; if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB'; if (bytes < 1024*1024*1024) return (bytes/1024/1024).toFixed(1) + ' MB'; return (bytes/1024/1024/1024).toFixed(1) + ' GB'; }
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

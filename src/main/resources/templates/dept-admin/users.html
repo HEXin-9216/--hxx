@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>本部门用户 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 500px; max-width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); }
+        .modal-close { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; float: right; }
+        .modal-close:hover { color: var(--text-primary); }
+        .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .detail-item { }
+        .detail-label { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; }
+        .detail-value { font-size: 14px; color: var(--text-primary); font-weight: 500; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 2000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .empty-state { text-align: center; padding: 64px 48px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.3; }
+        .empty-state p { font-size: 14px; margin: 0; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/dept-admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/></svg>首页</a>
+                <a href="/dept-admin/users" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>本部门用户</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/dept-admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+                <a href="/dept-admin/approvals" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg>审批管理<span class="badge badge-danger">3</span></a>
+                <a href="/dept-admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>部门共享</a>
+                <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/dept-admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">本部门用户</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索用户名或姓名..." id="searchInput" oninput="handleSearch()">
+                </div>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>用户名</th>
+                                <th>真实姓名</th>
+                                <th>角色</th>
+                                <th>状态</th>
+                                <th>最近登录</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userTableBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="32" height="32" style="opacity:0.4; animation: spin 1s linear infinite;">
+                                        <circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="8"/>
+                                    </svg>
+                                    <div style="margin-top:8px;">加载中...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">
+                    <span id="recordCount" style="font-size: 13px; color: var(--text-muted);"></span>
+                    <div id="pagination" class="pagination" style="padding: 0;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 用户详情弹窗 -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-box">
+            <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;">
+                <span>用户详情</span>
+                <button class="modal-close" onclick="closeDetailModal()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="detail-grid" id="detailContent"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDetailModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const PAGE_SIZE = 10;
+        let allUsers = [];
+        let currentPage = 1;
+        let searchKeyword = '';
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/dept-admin/users');
+                if (!res.ok) throw new Error('获取用户列表失败');
+                allUsers = await res.json();
+                currentPage = 1;
+                renderTable();
+            } catch (e) {
+                showToast('加载用户列表失败', 'error');
+                document.getElementById('userTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--error);">加载失败：' + escapeHtml(e.message) + '</td></tr>';
+            }
+        }
+
+        function filterUsers() {
+            if (!searchKeyword) return allUsers;
+            const kw = searchKeyword.toLowerCase();
+            return allUsers.filter(u =>
+                (u.username && u.username.toLowerCase().includes(kw)) ||
+                (u.realName && u.realName.toLowerCase().includes(kw))
+            );
+        }
+
+        function renderTable() {
+            const filtered = filterUsers();
+            const start = (currentPage - 1) * PAGE_SIZE;
+            const end = start + PAGE_SIZE;
+            const pageUsers = filtered.slice(start, end);
+            const tbody = document.getElementById('userTableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><p>' + (searchKeyword ? '未找到匹配「' + escapeHtml(searchKeyword) + '」的用户' : '暂无本部门用户') + '</p></div></td></tr>';
+            } else {
+                tbody.innerHTML = pageUsers.map(u => {
+                    const roleTag = u.role === 'dept_admin'
+                        ? '<span class="tag tag-orange">部门管理员</span>'
+                        : '<span class="tag tag-blue">普通员工</span>';
+                    const statusTag = u.isLocked
+                        ? '<span class="tag tag-red">锁定</span>'
+                        : '<span class="tag tag-green">正常</span>';
+                    const loginTime = u.lastLoginTime ? formatDate(u.lastLoginTime) : '<span style="color:var(--text-muted)">从未登录</span>';
+                    const unlockBtn = u.isLocked
+                        ? '<button class="btn btn-ghost btn-sm" onclick="unlockUser(' + u.id + ')">解锁</button>'
+                        : '';
+                    return '<tr>' +
+                        '<td><strong>' + escapeHtml(u.username || '') + '</strong></td>' +
+                        '<td>' + escapeHtml(u.realName || '-') + '</td>' +
+                        '<td>' + roleTag + '</td>' +
+                        '<td>' + statusTag + '</td>' +
+                        '<td style="color: var(--text-muted);">' + loginTime + '</td>' +
+                        '<td><div class="table-actions">' +
+                            '<button class="btn btn-ghost btn-sm" onclick="showUserDetail(' + u.id + ')">查看</button>' +
+                            unlockBtn +
+                        '</div></td></tr>';
+                }).join('');
+            }
+
+            // 记录数
+            document.getElementById('recordCount').textContent = '共 ' + filtered.length + ' 条记录';
+            // 分页
+            renderPagination(filtered.length);
+        }
+
+        function renderPagination(total) {
+            const totalPages = Math.ceil(total / PAGE_SIZE);
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+            let html = '';
+            if (currentPage > 1) {
+                html += '<button onclick="goPage(' + (currentPage - 1) + ')">&lt;</button>';
+            }
+            for (let i = 1; i <= totalPages; i++) {
+                if (totalPages > 7 && i !== 1 && i !== totalPages && Math.abs(i - currentPage) > 1) {
+                    if (i === 2 || i === totalPages - 1) html += '<button disabled style="cursor:default;">...</button>';
+                    continue;
+                }
+                html += '<button class="' + (i === currentPage ? 'active' : '') + '" onclick="goPage(' + i + ')">' + i + '</button>';
+            }
+            if (currentPage < totalPages) {
+                html += '<button onclick="goPage(' + (currentPage + 1) + ')">&gt;</button>';
+            }
+            pagination.innerHTML = html;
+        }
+
+        function goPage(page) {
+            currentPage = page;
+            renderTable();
+        }
+
+        function handleSearch() {
+            const val = document.getElementById('searchInput').value.trim();
+            searchKeyword = val;
+            currentPage = 1;
+            renderTable();
+        }
+
+        async function showUserDetail(userId) {
+            const user = allUsers.find(u => u.id === userId);
+            if (!user) return;
+
+            const statusText = user.isLocked ? '锁定' : '正常';
+            const statusColor = user.isLocked ? 'var(--error)' : 'var(--success)';
+
+            document.getElementById('detailContent').innerHTML = [
+                ['用户名', escapeHtml(user.username || '-')],
+                ['真实姓名', escapeHtml(user.realName || '-')],
+                ['角色', user.role === 'dept_admin' ? '部门管理员' : '普通员工'],
+                ['状态', '<span style="color:' + statusColor + ';font-weight:600;">' + statusText + '</span>'],
+                ['IP地址', user.lastLoginIp || '-'],
+                ['最近登录', user.lastLoginTime ? formatDateTime(user.lastLoginTime) : '从未登录'],
+                ['创建时间', user.createdAt ? formatDateTime(user.createdAt) : '-'],
+                ['部门', user.departmentName || '-']
+            ].map(([label, value]) => '<div class="detail-item"><div class="detail-label">' + label + '</div><div class="detail-value">' + value + '</div></div>').join('');
+
+            document.getElementById('detailModal').classList.add('active');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        async function unlockUser(userId) {
+            if (!confirm('确定要解锁该用户吗？')) return;
+            try {
+                const res = await fetch('/api/dept-admin/users/' + userId + '/unlock', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast('解锁成功', 'success');
+                    loadUsers();
+                } else {
+                    showToast(data.error || '解锁失败', 'error');
+                }
+            } catch (e) {
+                showToast('解锁失败', 'error');
+            }
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast active ' + type;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatDateTime(dateStr) {
+            return formatDate(dateStr);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeDetailModal();
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日志审计 - 超级管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        .logs-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+        .logs-stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .logs-stat-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .logs-stat-icon svg { width: 24px; height: 24px; }
+        .logs-stat-value { font-size: 24px; font-weight: 700; line-height: 1.2; }
+        .logs-stat-label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .logs-filter-bar {
+            display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;
+        }
+        .logs-filter-bar .form-input,
+        .logs-filter-bar .form-select {
+            height: 38px; padding: 0 12px; font-size: 13px;
+        }
+        .logs-filter-bar input[type="date"] { width: 140px; }
+        .logs-filter-bar select { width: 130px; }
+        .logs-filter-bar input[type="text"] { width: 200px; }
+        .filter-label {
+            font-size: 12px; color: var(--text-muted); margin-bottom: 2px; display: block;
+        }
+        .filter-group { display: flex; flex-direction: column; }
+        .logs-search-btn {
+            height: 38px; padding: 0 16px; background: var(--accent); color: white;
+            border: none; border-radius: 8px; font-size: 14px; font-weight: 500;
+            cursor: pointer; display: flex; align-items: center; gap: 6px;
+            transition: all 0.15s; margin-top: auto;
+        }
+        .logs-search-btn:hover { background: var(--accent-hover); }
+        .logs-reset-btn {
+            height: 38px; padding: 0 16px; background: var(--bg-input); color: var(--text-primary);
+            border: 1px solid var(--border-default); border-radius: 8px; font-size: 14px;
+            cursor: pointer; transition: all 0.15s; margin-top: auto;
+        }
+        .logs-reset-btn:hover { background: var(--bg-hover); }
+        .logs-export-btn {
+            height: 38px; padding: 0 16px; background: var(--bg-input);
+            border: 1px solid var(--border-default); border-radius: 8px;
+            font-size: 14px; color: var(--text-primary); cursor: pointer;
+            display: flex; align-items: center; gap: 6px; transition: all 0.15s; margin-top: auto;
+        }
+        .logs-export-btn:hover { background: var(--bg-hover); }
+        .op-tag {
+            display: inline-flex; align-items: center; padding: 3px 10px;
+            font-size: 12px; font-weight: 500; border-radius: 6px;
+        }
+        .op-tag-login { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .op-tag-file { background: rgba(99, 102, 241, 0.15); color: #6366f1; }
+        .op-tag-perm { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .op-tag-danger { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .op-tag-share { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .op-tag-default { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+        .result-tag { font-size: 12px; font-weight: 500; }
+        .result-success { color: var(--success); }
+        .result-failure { color: var(--error); }
+        .table-user-cell { display: flex; flex-direction: column; }
+        .table-user-name { font-weight: 500; }
+        .table-user-dept { font-size: 12px; color: var(--text-muted); }
+        .anomaly-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; font-size: 11px; font-weight: 600;
+            border-radius: 4px; margin-left: 6px;
+        }
+        .anomaly-badge.high { background: var(--error-bg); color: var(--error); }
+        .anomaly-badge.medium { background: var(--warning-bg); color: var(--warning); }
+        .anomaly-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 16px; border-radius: 8px;
+            background: var(--bg-input); border: 1px solid var(--border-subtle);
+            margin-bottom: 8px; transition: all 0.15s; cursor: pointer;
+        }
+        .anomaly-item:hover { background: var(--bg-hover); border-color: var(--error); }
+        .anomaly-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .anomaly-info { flex: 1; min-width: 0; }
+        .anomaly-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .anomaly-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .anomaly-time { font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+        .anomaly-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .loading-overlay {
+            position: absolute; inset: 0; background: rgba(10, 10, 15, 0.7);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 10; border-radius: 12px;
+        }
+        .spinner {
+            width: 32px; height: 32px; border: 3px solid var(--border-default);
+            border-top-color: var(--accent); border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .card-wrap { position: relative; }
+        .no-data { text-align: center; padding: 48px 20px; color: var(--text-muted); font-size: 14px; }
+        .no-data svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.3; }
+        .quick-filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .quick-filter-btn {
+            padding: 4px 12px; font-size: 12px; font-weight: 500;
+            border-radius: 20px; border: 1px solid var(--border-default);
+            background: transparent; color: var(--text-secondary); cursor: pointer;
+            transition: all 0.15s;
+        }
+        .quick-filter-btn:hover, .quick-filter-btn.active {
+            background: var(--accent); border-color: var(--accent); color: white;
+        }
+        .tab-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 18px; height: 18px; padding: 0 5px;
+            font-size: 11px; font-weight: 600; border-radius: 9px;
+            background: var(--error); color: white; margin-left: 6px;
+        }
+        /* === Chart Section Styles === */
+        .charts-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;
+        }
+        .chart-card {
+            background: var(--bg-card); border: 1px solid var(--border-subtle);
+            border-radius: 12px; padding: 20px;
+        }
+        .chart-card.full-width { grid-column: 1 / -1; }
+        .chart-card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 8px;
+        }
+        .chart-card-title {
+            font-size: 14px; font-weight: 600; color: var(--text-primary);
+        }
+        .chart-period-btns, .chart-filter-btns { display: flex; gap: 4px; }
+        .chart-period-btn, .chart-filter-btn {
+            padding: 3px 10px; font-size: 11px; font-weight: 500;
+            border-radius: 6px; border: 1px solid var(--border-default);
+            background: transparent; color: var(--text-secondary); cursor: pointer;
+            transition: all 0.15s;
+        }
+        .chart-period-btn.active, .chart-filter-btn.active,
+        .chart-period-btn:hover, .chart-filter-btn:hover {
+            background: var(--accent); border-color: var(--accent); color: white;
+        }
+        .chart-wrap {
+            position: relative; width: 100%; height: 260px;
+        }
+        .chart-wrap canvas {
+            width: 100% !important; height: 260px !important;
+        }
+        .chart-legend {
+            display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px;
+        }
+        .chart-legend-item {
+            display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);
+        }
+        .chart-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/></svg>首页</a>
+                <a href="/admin/departments" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>部门管理</a>
+                <a href="/admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>用户管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>全局文件</a>
+                <a href="/admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+                <a href="/admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>共享管理</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">系统</div>
+                <a href="/admin/logs" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>日志审计<span class="tab-badge" id="anomalyBadge" style="display:none;">0</span></a>
+            </div>
+        </nav>
+
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">日志审计</h1>
+            </div>
+            <div class="header-right">
+                <button class="logs-export-btn" onclick="exportLogs()">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    导出报表
+                </button>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <!-- Statistics Cards -->
+            <div class="logs-stats">
+                <div class="logs-stat-card">
+                    <div class="logs-stat-icon" style="background: var(--info-bg);">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10,17 15,12 10,7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    </div>
+                    <div>
+                        <div class="logs-stat-value" id="statTotal">-</div>
+                        <div class="logs-stat-label">总日志数</div>
+                    </div>
+                </div>
+                <div class="logs-stat-card">
+                    <div class="logs-stat-icon" style="background: var(--success-bg);">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10,17 15,12 10,7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    </div>
+                    <div>
+                        <div class="logs-stat-value" id="statLogin">-</div>
+                        <div class="logs-stat-label">今日登录</div>
+                    </div>
+                </div>
+                <div class="logs-stat-card">
+                    <div class="logs-stat-icon" style="background: var(--error-bg);">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="logs-stat-value" id="statFail">-</div>
+                        <div class="logs-stat-label">今日登录失败</div>
+                    </div>
+                </div>
+                <div class="logs-stat-card">
+                    <div class="logs-stat-icon" style="background: var(--accent-glow);">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13,2 13,9 20,9"/></svg>
+                    </div>
+                    <div>
+                        <div class="logs-stat-value" id="statFileOps">-</div>
+                        <div class="logs-stat-label">今日文件操作</div>
+                    </div>
+                </div>
+                <div class="logs-stat-card">
+                    <div class="logs-stat-icon" style="background: var(--warning-bg);">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="logs-stat-value" id="statAnomaly">-</div>
+                        <div class="logs-stat-label">异常记录</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anomaly Alert Banner -->
+            <div id="anomalyBanner" class="card" style="margin-bottom: 20px; display:none; border-color: rgba(239,68,68,0.3);">
+                <div style="padding: 16px 20px; display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--error-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" width="20" height="20"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div style="flex: 1;">
+                        <div style="font-size: 14px; font-weight: 600; color: var(--error);">发现 <span id="bannerAnomalyCount">0</span> 条异常行为记录</div>
+                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">包括登录失败、账号锁定、高危文件操作等</div>
+                    </div>
+                    <button onclick="switchTab('anomaly')" class="btn btn-sm" style="background: var(--error-bg); color: var(--error); border: 1px solid rgba(239,68,68,0.3);">查看详情</button>
+                </div>
+            </div>
+
+            <!-- ========== Charts Section ========== -->
+            <div class="charts-grid">
+                <!-- 1. Daily Trend Line Chart (full width) -->
+                <div class="chart-card full-width">
+                    <div class="chart-card-header">
+                        <span class="chart-card-title">📈 每日日志趋势</span>
+                        <div class="chart-period-btns">
+                            <button class="chart-period-btn active" data-days="7"  onclick="switchPeriod(this, 7)">7天</button>
+                            <button class="chart-period-btn"        data-days="14" onclick="switchPeriod(this, 14)">14天</button>
+                            <button class="chart-period-btn"        data-days="30" onclick="switchPeriod(this, 30)">30天</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+                </div>
+
+                <!-- 2. Operation Type Distribution Bar Chart -->
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <span class="chart-card-title">📊 操作类型分布</span>
+                        <div class="chart-filter-btns">
+                            <button class="chart-filter-btn active" data-filter="all"   onclick="switchOpFilter(this,'all')">全部</button>
+                            <button class="chart-filter-btn"        data-filter="login" onclick="switchOpFilter(this,'login')">登录</button>
+                            <button class="chart-filter-btn"        data-filter="file"  onclick="switchOpFilter(this,'file')">文件</button>
+                            <button class="chart-filter-btn"        data-filter="perm"  onclick="switchOpFilter(this,'perm')">权限</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrap"><canvas id="opTypeChart"></canvas></div>
+                    <div class="chart-legend" id="opTypeLegend"></div>
+                </div>
+
+                <!-- 3. Anomaly Type Distribution Doughnut Chart -->
+                <div class="chart-card">
+                    <div class="chart-card-header">
+                        <span class="chart-card-title">⚠️ 异常类型分布</span>
+                    </div>
+                    <div class="chart-wrap"><canvas id="anomalyChartCanvas"></canvas></div>
+                    <div class="chart-legend" id="anomalyLegend"></div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs" style="margin-bottom: 20px;">
+                <button class="tab active" data-tab="login" onclick="switchTab('login')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;vertical-align:-2px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10,17 15,12 10,7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                    登录日志
+                </button>
+                <button class="tab" data-tab="file" onclick="switchTab('file')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;vertical-align:-2px"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13,2 13,9 20,9"/></svg>
+                    文件操作日志
+                </button>
+                <button class="tab" data-tab="permission" onclick="switchTab('permission')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;vertical-align:-2px"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    权限修改日志
+                </button>
+                <button class="tab" data-tab="anomaly" onclick="switchTab('anomaly')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" style="margin-right:4px;vertical-align:-2px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    异常监控
+                </button>
+            </div>
+
+            <!-- Anomaly Panel -->
+            <div id="anomalyPanel" style="display:none;">
+                <div class="anomaly-grid">
+                    <div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">最近异常记录</h3>
+                        <div id="anomalyList"><div class="no-data"><div class="spinner" style="margin: 0 auto;"></div></div></div>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 14px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;">异常类型统计</h3>
+                        <div class="card" style="padding: 20px;" id="anomalyStatsCard">
+                            <div class="no-data"><div class="spinner" style="margin: 0 auto;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Table Panel -->
+            <div id="logsPanel">
+                <!-- Filter Bar -->
+                <div class="logs-filter-bar">
+                    <div class="filter-group">
+                        <span class="filter-label">开始日期</span>
+                        <input type="date" id="filterStartDate" class="form-input">
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">结束日期</span>
+                        <input type="date" id="filterEndDate" class="form-input">
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">操作用户</span>
+                        <select id="filterUser" class="form-select">
+                            <option value="">全部用户</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">操作类型</span>
+                        <select id="filterType" class="form-select">
+                            <option value="">全部操作</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label">关键词搜索</span>
+                        <input type="text" id="filterKeyword" class="form-input" placeholder="搜索详情、文件名...">
+                    </div>
+                    <button class="logs-search-btn" onclick="loadLogs(0)">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        查询
+                    </button>
+                    <button class="logs-reset-btn" onclick="resetFilters()">重置</button>
+                    <button class="logs-export-btn" onclick="exportLogs()" style="margin-left: auto;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        导出
+                    </button>
+                </div>
+
+                <!-- Quick Filters -->
+                <div class="quick-filters">
+                    <button class="quick-filter-btn" onclick="setQuickFilter('today')">今天</button>
+                    <button class="quick-filter-btn" onclick="setQuickFilter('week')">近7天</button>
+                    <button class="quick-filter-btn" onclick="setQuickFilter('month')">近30天</button>
+                    <button class="quick-filter-btn" onclick="setQuickFilter('all')">全部</button>
+                </div>
+
+                <!-- Logs Table -->
+                <div class="card card-wrap">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>用户</th>
+                                    <th>操作类型</th>
+                                    <th>目标对象</th>
+                                    <th>详情</th>
+                                    <th>IP地址</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <tr><td colspan="7" class="no-data"><div class="spinner" style="margin: 0 auto;"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 13px; color: var(--text-muted);" id="logsCountLabel">加载中...</span>
+                        <div class="pagination" id="logsPagination"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+<script>
+// ==================== State ====================
+let currentTab = 'login';
+let currentPage = 0;
+const pageSize = 20;
+let totalPages = 0;
+let totalItems = 0;
+let allUsers = [];
+let anomalyCount = 0;
+
+const OP_TYPES = {
+    LOGIN: { name: '登录', tag: 'login' },
+    LOGOUT: { name: '登出', tag: 'login' },
+    LOGIN_FAILED: { name: '登录失败', tag: 'danger' },
+    LOGIN_LOCKED: { name: '账号锁定', tag: 'danger' },
+    FILE_UPLOAD: { name: '上传文件', tag: 'file' },
+    FILE_DOWNLOAD: { name: '下载文件', tag: 'file' },
+    FILE_PREVIEW: { name: '预览文件', tag: 'file' },
+    FILE_DELETE: { name: '删除文件', tag: 'danger' },
+    FILE_SHARE: { name: '分享文件', tag: 'share' },
+    FILE_SHARE_CANCEL: { name: '取消分享', tag: 'share' },
+    FOLDER_CREATE: { name: '创建文件夹', tag: 'file' },
+    FOLDER_DELETE: { name: '删除文件夹', tag: 'danger' },
+    FILE_RENAME: { name: '重命名', tag: 'file' },
+    FILE_ROLLBACK: { name: '版本回滚', tag: 'file' },
+    PERMISSION_CHANGE: { name: '权限变更', tag: 'perm' },
+    USER_CREATE: { name: '创建用户', tag: 'perm' },
+    USER_UPDATE: { name: '更新用户', tag: 'perm' },
+    USER_DELETE: { name: '删除用户', tag: 'danger' },
+    USER_UNLOCK: { name: '解锁用户', tag: 'perm' },
+    PASSWORD_CHANGE: { name: '修改密码', tag: 'perm' },
+    DEPT_CREATE: { name: '创建部门', tag: 'perm' },
+    DEPT_UPDATE: { name: '更新部门', tag: 'perm' },
+    DEPT_DELETE: { name: '删除部门', tag: 'danger' },
+    RECYCLE_RESTORE: { name: '恢复文件', tag: 'file' },
+    RECYCLE_PURGE: { name: '彻底删除', tag: 'danger' },
+};
+
+const TAB_OP_TYPES = {
+    login: ['LOGIN', 'LOGOUT', 'LOGIN_FAILED', 'LOGIN_LOCKED'],
+    file: ['FILE_UPLOAD', 'FILE_DOWNLOAD', 'FILE_PREVIEW', 'FILE_DELETE', 'FILE_SHARE', 'FILE_SHARE_CANCEL', 'FOLDER_CREATE', 'FOLDER_DELETE', 'FILE_RENAME', 'FILE_ROLLBACK', 'RECYCLE_RESTORE', 'RECYCLE_PURGE'],
+    permission: ['PERMISSION_CHANGE', 'USER_CREATE', 'USER_UPDATE', 'USER_DELETE', 'USER_UNLOCK', 'PASSWORD_CHANGE', 'DEPT_CREATE', 'DEPT_UPDATE', 'DEPT_DELETE'],
+    anomaly: []
+};
+
+// ==================== Init ====================
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats();
+    loadUsers();
+    loadLogs(0);
+    loadAnomalyCount();
+    loadCharts();
+    document.getElementById('filterKeyword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') loadLogs(0);
+    });
+});
+
+// ==================== Charts ====================
+let trendChart = null, opTypeChart = null, anomalyDoughnutChart = null;
+let currentPeriod = 7, currentOpFilter = 'all';
+
+const CHART_COLORS = ['#6366f1','#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#06b6d4','#84cc16','#e11d48'];
+const BG_CHART_COLORS = ['rgba(99,102,241,0.7)','rgba(59,130,246,0.7)','rgba(16,185,129,0.7)','rgba(245,158,11,0.7)','rgba(239,68,68,0.7)','rgba(139,92,246,0.7)','rgba(236,72,153,0.7)','rgba(20,184,166,0.7)','rgba(249,115,22,0.7)','rgba(6,182,212,0.7)','rgba(132,204,22,0.7)','rgba(225,29,72,0.7)'];
+
+const OP_CATEGORY_MAP = {
+    LOGIN:'login',LOGOUT:'login',LOGIN_FAILED:'login',LOGIN_LOCKED:'login',
+    FILE_UPLOAD:'file',FILE_DOWNLOAD:'file',FILE_PREVIEW:'file',FILE_DELETE:'file',
+    FILE_SHARE:'file',FILE_SHARE_CANCEL:'file',FOLDER_CREATE:'file',FOLDER_DELETE:'file',
+    FILE_RENAME:'file',FILE_ROLLBACK:'file',RECYCLE_RESTORE:'file',RECYCLE_PURGE:'file',
+    PERMISSION_CHANGE:'perm',USER_CREATE:'perm',USER_UPDATE:'perm',USER_DELETE:'perm',
+    USER_UNLOCK:'perm',PASSWORD_CHANGE:'perm',DEPT_CREATE:'perm',DEPT_UPDATE:'perm',DEPT_DELETE:'perm'
+};
+
+async function loadCharts() {
+    try {
+        const resp = await fetch('/api/logs/chart-data?days=' + currentPeriod);
+        const data = await resp.json();
+        renderTrendChart(data.trend);
+        renderOpTypeChart(data.typeDistribution);
+        renderAnomalyDoughnutChart(data.anomalyDistribution);
+    } catch (e) { console.error('Charts load failed:', e); }
+}
+
+function renderTrendChart(trend) {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: (trend && trend.labels) ? trend.labels : [],
+            datasets: [{
+                label: '日志数量', data: (trend && trend.values) ? trend.values : [],
+                borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.08)',
+                borderWidth: 2.5, fill: true, tension: 0.35,
+                pointBackgroundColor: '#6366f1', pointBorderColor: '#fff',
+                pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 7,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9ca3af', font: { size: 11 } } },
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9ca3af', font: { size: 11 }, stepSize: 1 } }
+            },
+            interaction: { intersect: false, mode: 'index' }
+        }
+    });
+}
+
+function renderOpTypeChart(typeDist) {
+    const ctx = document.getElementById('opTypeChart').getContext('2d');
+    if (opTypeChart) opTypeChart.destroy();
+    const entries = (typeDist && typeDist.entries) ? typeDist.entries : [];
+    const filtered = currentOpFilter === 'all'
+        ? entries
+        : entries.filter(e => (e.category || '') === currentOpFilter);
+    const labels = filtered.map(e => e.displayName || e.type);
+    const values = filtered.map(e => e.count);
+    const colors  = filtered.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+    const bgColors = filtered.map((_, i) => BG_CHART_COLORS[i % BG_CHART_COLORS.length]);
+
+    opTypeChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{ label: '操作次数', data: values, backgroundColor: bgColors, borderColor: colors, borderWidth: 1.5, borderRadius: 6, maxBarThickness: 36 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, cornerRadius: 8 } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 11 }, maxRotation: 45 } },
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9ca3af', font: { size: 11 }, stepSize: 1 } }
+            }
+        }
+    });
+    const legendEl = document.getElementById('opTypeLegend');
+    legendEl.innerHTML = filtered.slice(0, 8).map((e, i) =>
+        `<span class="chart-legend-item"><span class="chart-legend-dot" style="background:${colors[i]}"></span>${escapeHtml(labels[i])}: ${e.count}次</span>`
+    ).join('');
+}
+
+function renderAnomalyDoughnutChart(anomalyDist) {
+    const ctx = document.getElementById('anomalyChartCanvas').getContext('2d');
+    if (anomalyDoughnutChart) anomalyDoughnutChart.destroy();
+    const entries = (anomalyDist && anomalyDist.entries) ? anomalyDist.entries : [];
+    const labels  = entries.map(e => e.displayName || e.type);
+    const values  = entries.map(e => e.count);
+    const colors  = entries.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+    const bgColors = entries.map((_, i) => BG_CHART_COLORS[i % BG_CHART_COLORS.length]);
+
+    anomalyDoughnutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{ data: values, backgroundColor: bgColors, borderColor: colors, borderWidth: 2, hoverOffset: 8 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false, cutout: '55%',
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, cornerRadius: 8 } }
+        }
+    });
+    const legendEl = document.getElementById('anomalyLegend');
+    legendEl.innerHTML = entries.map((e, i) =>
+        `<span class="chart-legend-item"><span class="chart-legend-dot" style="background:${colors[i]}"></span>${escapeHtml(e.displayName || e.type)}: ${e.count}次</span>`
+    ).join('');
+    renderAnomalyStatsCard(entries);
+}
+
+function renderAnomalyStatsCard(entries) {
+    const card = document.getElementById('anomalyStatsCard');
+    if (!entries || entries.length === 0) {
+        card.innerHTML = '<div class="no-data"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg><div>暂无异常记录，系统运行正常</div></div>';
+        return;
+    }
+    card.innerHTML = entries.map((e, i) => {
+        const c = CHART_COLORS[i % CHART_COLORS.length];
+        return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-subtle);">
+            <span style="width:10px;height:10px;border-radius:50%;background:${c};flex-shrink:0;"></span>
+            <span style="flex:1;font-size:13px;color:var(--text-secondary);">${escapeHtml(e.displayName || e.type)}</span>
+            <span style="font-size:13px;font-weight:600;color:var(--text-primary);">${e.count}</span>
+        </div>`;
+    }).join('');
+}
+
+function switchPeriod(btn, days) {
+    document.querySelectorAll('.chart-period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPeriod = days;
+    loadCharts();
+}
+
+function switchOpFilter(btn, filter) {
+    document.querySelectorAll('.chart-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentOpFilter = filter;
+    loadCharts();
+}
+
+// ==================== Stats ====================
+async function loadStats() {
+    try {
+        const resp = await fetch('/api/logs/statistics');
+        const data = await resp.json();
+        document.getElementById('statTotal').textContent = formatNum(data.total);
+        document.getElementById('statLogin').textContent = formatNum(data.loginCount);
+        document.getElementById('statFail').textContent = formatNum(data.loginFailCount);
+        document.getElementById('statFileOps').textContent = formatNum(data.fileOpsCount);
+        document.getElementById('statAnomaly').textContent = formatNum(data.anomalyCount);
+        anomalyCount = data.anomalyCount || 0;
+        updateAnomalyBadge();
+    } catch (e) { console.error(e); }
+}
+
+function formatNum(n) {
+    if (n == null) return '0';
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
+}
+
+// ==================== Users ====================
+async function loadUsers() {
+    try {
+        const resp = await fetch('/api/logs/users');
+        allUsers = await resp.json();
+        const select = document.getElementById('filterUser');
+        select.innerHTML = '<option value="">全部用户</option>';
+        allUsers.forEach(u => {
+            const name = u.realName || u.username;
+            select.innerHTML += `<option value="${u.id}">${name} (${u.username})</option>`;
+        });
+    } catch (e) { console.error(e); }
+}
+
+// ==================== Load Logs ====================
+async function loadLogs(page) {
+    currentPage = page;
+    const tbody = document.getElementById('logsTableBody');
+    tbody.innerHTML = '<tr><td colspan="7" class="no-data"><div class="spinner" style="margin: 20px auto;"></div></td></tr>';
+
+    const params = new URLSearchParams({
+        page: currentPage,
+        size: pageSize
+    });
+
+    if (currentTab !== 'anomaly') {
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+        const userId = document.getElementById('filterUser').value;
+        const keyword = document.getElementById('filterKeyword').value.trim();
+
+        if (startDate) params.append('startDate', startDate);
+        if (endDate) params.append('endDate', endDate + ' 23:59:59');
+        if (userId) params.append('userId', userId);
+        if (keyword) params.append('keyword', keyword);
+    }
+
+    let endpoint;
+    if (currentTab === 'login') endpoint = '/api/logs/login-logs';
+    else if (currentTab === 'file') endpoint = '/api/logs/file-logs';
+    else if (currentTab === 'permission') endpoint = '/api/logs/permission-logs';
+    else if (currentTab === 'anomaly') endpoint = '/api/logs/anomaly-logs';
+    else endpoint = '/api/logs';
+
+    // If in file/permission tabs, add type filter from dropdown
+    if ((currentTab === 'file' || currentTab === 'permission') && document.getElementById('filterType').value) {
+        endpoint = '/api/logs';
+        params.set('category', currentTab.toUpperCase());
+        params.set('operationType', document.getElementById('filterType').value);
+    } else if (currentTab === 'login' || currentTab === 'anomaly') {
+        endpoint = currentTab === 'login' ? '/api/logs/login-logs' : '/api/logs/anomaly-logs';
+    } else {
+        endpoint = '/api/logs';
+        params.set('category', currentTab.toUpperCase());
+    }
+
+    try {
+        const resp = await fetch(endpoint + '?' + params.toString());
+        const data = await resp.json();
+        renderLogs(data.items || []);
+        totalItems = data.total || 0;
+        totalPages = data.pages || 0;
+        renderPagination();
+        document.getElementById('logsCountLabel').textContent = `共 ${totalItems} 条记录`;
+    } catch (e) {
+        console.error(e);
+        tbody.innerHTML = '<tr><td colspan="7" class="no-data">加载失败，请稍后重试</td></tr>';
+    }
+}
+
+function renderLogs(items) {
+    const tbody = document.getElementById('logsTableBody');
+    if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="no-data"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg><div>暂无日志记录</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = items.map(item => {
+        const op = OP_TYPES[item.operationType] || { name: item.operationType, tag: 'default' };
+        const tagClass = 'op-tag-' + op.tag;
+        const resultClass = item.result === 'FAILURE' ? 'result-failure' : 'result-success';
+        const resultText = item.result === 'FAILURE' ? '失败' : '成功';
+        const timeStr = item.createdAt ? formatDateTime(item.createdAt) : '-';
+        const userDisplay = item.realName || item.userName || (item.userId ? 'ID:' + item.userId : '系统');
+        const detailText = item.detail || '-';
+        const detailShort = detailText.length > 50 ? detailText.substring(0, 50) + '...' : detailText;
+
+        return `<tr onclick="showLogDetail(${item.id})" style="cursor:pointer;">
+            <td style="color: var(--text-muted); font-size: 12px; white-space: nowrap;">${timeStr}</td>
+            <td>
+                <div class="table-user-cell">
+                    <span class="table-user-name">${escapeHtml(userDisplay)}</span>
+                    <span class="table-user-dept">${item.deptName || ''}</span>
+                </div>
+            </td>
+            <td><span class="op-tag ${tagClass}">${op.name}</span></td>
+            <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text-secondary);" title="${escapeHtml(item.targetType || '')}">${item.targetType || '-'}</td>
+            <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted);" title="${escapeHtml(detailText)}">${escapeHtml(detailShort)}</td>
+            <td style="color: var(--text-muted); font-size: 12px; white-space: nowrap;">${item.ipAddress || '-'}</td>
+            <td><span class="result-tag ${resultClass}">${resultText}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+// ==================== Pagination ====================
+function renderPagination() {
+    const container = document.getElementById('logsPagination');
+    if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+    const maxButtons = 5;
+    let startPage = Math.max(0, currentPage - Math.floor(maxButtons / 2));
+    let endPage = Math.min(totalPages - 1, startPage + maxButtons - 1);
+    if (endPage - startPage < maxButtons - 1) startPage = Math.max(0, endPage - maxButtons + 1);
+
+    let html = `<button ${currentPage === 0 ? 'disabled' : ''} onclick="loadLogs(${currentPage - 1})">&lt;</button>`;
+
+    if (startPage > 0) {
+        html += `<button onclick="loadLogs(0)">1</button>`;
+        if (startPage > 1) html += `<button disabled style="cursor:default;">...</button>`;
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+        html += `<button class="${i === currentPage ? 'active' : ''}" onclick="loadLogs(${i})">${i + 1}</button>`;
+    }
+
+    if (endPage < totalPages - 1) {
+        if (endPage < totalPages - 2) html += `<button disabled style="cursor:default;">...</button>`;
+        html += `<button onclick="loadLogs(${totalPages - 1})">${totalPages}</button>`;
+    }
+
+    html += `<button ${currentPage >= totalPages - 1 ? 'disabled' : ''} onclick="loadLogs(${currentPage + 1})">&gt;</button>`;
+    container.innerHTML = html;
+}
+
+// ==================== Tab Switching ====================
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tab);
+    });
+
+    const anomalyPanel = document.getElementById('anomalyPanel');
+    const logsPanel = document.getElementById('logsPanel');
+
+    if (tab === 'anomaly') {
+        anomalyPanel.style.display = 'block';
+        logsPanel.style.display = 'none';
+        loadAnomalyLogs();
+    } else {
+        anomalyPanel.style.display = 'none';
+        logsPanel.style.display = 'block';
+        updateTypeFilter();
+        loadLogs(0);
+    }
+}
+
+function updateTypeFilter() {
+    const select = document.getElementById('filterType');
+    const types = TAB_OP_TYPES[currentTab] || [];
+    select.innerHTML = '<option value="">全部操作</option>';
+    types.forEach(t => {
+        const op = OP_TYPES[t];
+        if (op) select.innerHTML += `<option value="${t}">${op.name}</option>`;
+    });
+}
+
+// ==================== Quick Filters ====================
+function setQuickFilter(period) {
+    document.querySelectorAll('.quick-filter-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    const today = new Date();
+    const fmt = d => d.toISOString().split('T')[0];
+    let start = null, end = fmt(today);
+
+    if (period === 'today') start = fmt(today);
+    else if (period === 'week') {
+        const d = new Date(today); d.setDate(d.getDate() - 7);
+        start = fmt(d);
+    } else if (period === 'month') {
+        const d = new Date(today); d.setDate(d.getDate() - 30);
+        start = fmt(d);
+    } else {
+        start = null; end = null;
+    }
+
+    document.getElementById('filterStartDate').value = start || '';
+    document.getElementById('filterEndDate').value = end || '';
+    loadLogs(0);
+}
+
+// ==================== Reset ====================
+function resetFilters() {
+    document.getElementById('filterStartDate').value = '';
+    document.getElementById('filterEndDate').value = '';
+    document.getElementById('filterUser').value = '';
+    document.getElementById('filterKeyword').value = '';
+    document.getElementById('filterType').value = '';
+    document.querySelectorAll('.quick-filter-btn').forEach(b => b.classList.remove('active'));
+    loadLogs(0);
+}
+
+// ==================== Export ====================
+async function exportLogs() {
+    const params = new URLSearchParams({ format: 'csv' });
+
+    if (currentTab !== 'anomaly') {
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+        const userId = document.getElementById('filterUser').value;
+        const keyword = document.getElementById('filterKeyword').value.trim();
+        if (startDate) params.append('startDate', startDate);
+        if (endDate) params.append('endDate', endDate + ' 23:59:59');
+        if (userId) params.append('userId', userId);
+        if (keyword) params.append('keyword', keyword);
+    }
+
+    if (currentTab !== 'all') {
+        params.append('category', currentTab.toUpperCase());
+    }
+
+    const btn = document.querySelector('.logs-export-btn');
+    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:-2px;"></span> 导出中...';
+    btn.disabled = true;
+
+    try {
+        const resp = await fetch('/api/logs/export?' + params.toString());
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'logs_export_' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    } catch (e) {
+        alert('导出失败: ' + e.message);
+    } finally {
+        btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 导出报表';
+        btn.disabled = false;
+    }
+}
+
+// ==================== Anomaly ====================
+async function loadAnomalyCount() {
+    try {
+        const resp = await fetch('/api/logs/anomaly-logs?page=0&size=1');
+        const data = await resp.json();
+        anomalyCount = data.total || 0;
+        updateAnomalyBadge();
+        if (anomalyCount > 0) {
+            document.getElementById('bannerAnomalyCount').textContent = anomalyCount;
+            document.getElementById('anomalyBanner').style.display = 'flex';
+        }
+    } catch (e) {}
+}
+
+async function loadAnomalyLogs() {
+    const list = document.getElementById('anomalyList');
+    list.innerHTML = '<div class="no-data"><div class="spinner" style="margin: 0 auto;"></div></div>';
+
+    try {
+        const resp = await fetch('/api/logs/anomaly-logs?page=0&size=20');
+        const data = await resp.json();
+        const items = data.items || [];
+
+        if (items.length === 0) {
+            list.innerHTML = '<div class="no-data"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg><div>暂无异常记录，系统运行正常</div></div>';
+            document.getElementById('chartFail').textContent = '0';
+            document.getElementById('chartLock').textContent = '0';
+            document.getElementById('chartDelete').textContent = '0';
+            document.getElementById('chartPerm').textContent = '0';
+            document.getElementById('chartUserDel').textContent = '0';
+            return;
+        }
+
+        // Count by type
+        let failCount = 0, lockCount = 0, deleteCount = 0, permCount = 0, userDelCount = 0;
+        items.forEach(item => {
+            switch (item.operationType) {
+                case 'LOGIN_FAILED': failCount++; break;
+                case 'LOGIN_LOCKED': lockCount++; break;
+                case 'FILE_DELETE': deleteCount++; break;
+                case 'PERMISSION_CHANGE': permCount++; break;
+                case 'USER_DELETE': userDelCount++; break;
+            }
+        });
+
+        document.getElementById('chartFail').textContent = failCount;
+        document.getElementById('chartLock').textContent = lockCount;
+        document.getElementById('chartDelete').textContent = deleteCount;
+        document.getElementById('chartPerm').textContent = permCount;
+        document.getElementById('chartUserDel').textContent = userDelCount;
+
+        list.innerHTML = items.map(item => {
+            const op = OP_TYPES[item.operationType] || { name: item.operationType };
+            const isDanger = item.operationType === 'LOGIN_FAILED' || item.operationType === 'LOGIN_LOCKED' || item.operationType === 'FILE_DELETE';
+            const bgColor = isDanger ? 'rgba(239,68,68,0.1)' : 'rgba(245,158,11,0.1)';
+            const iconColor = isDanger ? '#ef4444' : '#f59e0b';
+            const badge = isDanger ? 'high' : 'medium';
+            const badgeText = isDanger ? '高危' : '中危';
+            const userDisplay = item.realName || item.userName || (item.userId ? '用户ID:' + item.userId : '未知');
+            const timeStr = item.createdAt ? formatDateTime(item.createdAt) : '-';
+
+            return `<div class="anomaly-item" onclick="showLogDetail(${item.id})">
+                <div class="anomaly-icon" style="background: ${bgColor};">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2" width="18" height="18"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div class="anomaly-info">
+                    <div class="anomaly-title">
+                        ${escapeHtml(userDisplay)}
+                        <span class="anomaly-badge ${badge}">${badgeText}</span>
+                        <span class="op-tag op-tag-${op.tag || 'default'}">${op.name}</span>
+                    </div>
+                    <div class="anomaly-desc">${escapeHtml(item.detail || '-')}</div>
+                </div>
+                <div class="anomaly-time">${timeStr}</div>
+            </div>`;
+        }).join('');
+    } catch (e) {
+        list.innerHTML = '<div class="no-data">加载失败</div>';
+    }
+}
+
+function updateAnomalyBadge() {
+    const badge = document.getElementById('anomalyBadge');
+    if (anomalyCount > 0) {
+        badge.textContent = anomalyCount > 99 ? '99+' : anomalyCount;
+        badge.style.display = 'inline-flex';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+// ==================== Detail Modal ====================
+async function showLogDetail(id) {
+    // Find in current page items - for simplicity show a modal
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay active';
+    modal.id = 'logDetailModal';
+    modal.onclick = function(e) { if (e.target === modal) modal.remove(); };
+    modal.innerHTML = `<div class="modal" style="max-width: 600px;">
+        <div class="modal-header">
+            <div class="modal-title">日志详情</div>
+            <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="logDetailBody">
+            <div style="text-align:center;padding:30px;"><div class="spinner" style="margin:0 auto;"></div></div>
+        </div>
+    </div>`;
+    document.body.appendChild(modal);
+
+    // Try to find in loaded data
+    let found = null;
+    const items = window._cachedLogItems;
+    if (items) {
+        found = items.find(i => i.id === id);
+    }
+
+    if (!found) {
+        document.getElementById('logDetailBody').innerHTML = '<div class="no-data">日志详情加载中...</div>';
+        try {
+            const resp = await fetch('/api/logs?page=0&size=1000');
+            const data = await resp.json();
+            found = (data.items || []).find(i => i.id === id);
+        } catch (e) {}
+    }
+
+    if (found) {
+        renderLogDetail(found);
+    } else {
+        document.getElementById('logDetailBody').innerHTML = '<div class="no-data">未找到日志详情</div>';
+    }
+}
+
+function renderLogDetail(item) {
+    const op = OP_TYPES[item.operationType] || { name: item.operationType, tag: 'default' };
+    const body = document.getElementById('logDetailBody');
+    body.innerHTML = `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">时间</div>
+            <div style="font-size: 14px;">${item.createdAtStr || '-'}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">操作类型</div>
+            <div><span class="op-tag op-tag-${op.tag}">${op.name}</span></div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">操作用户</div>
+            <div style="font-size: 14px;">${escapeHtml(item.realName || item.userName || (item.userId ? '用户ID:' + item.userId : '系统'))}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">状态</div>
+            <div style="font-size: 14px;" class="${item.result === 'FAILURE' ? 'result-failure' : 'result-success'}">${item.result === 'FAILURE' ? '失败' : '成功'}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">目标类型</div>
+            <div style="font-size: 14px;">${escapeHtml(item.targetType || '-')}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">目标ID</div>
+            <div style="font-size: 14px;">${item.targetId || '-'}</div>
+        </div>
+        <div class="form-group" style="margin:0; grid-column: 1 / -1;">
+            <div class="form-label">详情</div>
+            <div style="font-size: 14px; color: var(--text-secondary); word-break: break-all;">${escapeHtml(item.detail || '-')}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">IP地址</div>
+            <div style="font-size: 14px;">${escapeHtml(item.ipAddress || '-')}</div>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <div class="form-label">User-Agent</div>
+            <div style="font-size: 12px; color: var(--text-muted); word-break: break-all;">${escapeHtml(item.userAgent || '-')}</div>
+        </div>
+    </div>`;
+}
+
+// ==================== Utilities ====================
+function formatDateTime(dt) {
+    if (!dt) return '-';
+    if (typeof dt === 'string') {
+        dt = dt.replace('T', ' ').substring(0, 19);
+    }
+    return dt;
+}
+
+function escapeHtml(text) {
+    if (text == null) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

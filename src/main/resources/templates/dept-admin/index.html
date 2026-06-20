@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+        .approval-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
+        .approval-item:last-child { border-bottom: none; }
+        .approval-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .approval-icon svg { width: 20px; height: 20px; }
+        .approval-content { flex: 1; min-width: 0; }
+        .approval-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+        .approval-meta { font-size: 12px; color: var(--text-muted); }
+        .approval-actions { display: flex; gap: 8px; }
+        .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .quick-action { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px; cursor: pointer; transition: all 0.15s; text-decoration: none; color: inherit; }
+        .quick-action:hover { background: var(--bg-hover); border-color: var(--accent); }
+        .quick-action-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+        .quick-action-icon svg { width: 20px; height: 20px; }
+        .quick-action-text { font-size: 14px; font-weight: 500; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 2000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .stat-value.loading { color: var(--text-muted); font-size: 24px; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/dept-admin/index" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+                <a href="/dept-admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>本部门用户</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/dept-admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+                <a href="/dept-admin/approvals" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg>审批管理<span class="badge badge-danger">3</span></a>
+                <a href="/dept-admin/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/></svg>部门共享</a>
+                <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/dept-admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">首页</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box" style="position:relative;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索本部门文件..." id="quickSearchInput" onkeydown="if(event.key==='Enter')doQuickSearch()">
+                </div>
+                <div class="user-menu" id="userMenu">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">加载中...</span>
+                        <span class="user-role" id="userRole">-</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <!-- 统计卡片 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statUserCount">-</div>
+                        <div class="stat-label">部门员工数</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statFileCount">-</div>
+                        <div class="stat-label">文件总数</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statStorage">-</div>
+                        <div class="stat-label">存储使用</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statRecycleBin">-</div>
+                        <div class="stat-label">回收站记录</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快捷入口 -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">快捷入口</h3>
+                </div>
+                <div class="card-body">
+                    <div class="quick-actions">
+                        <a href="/dept-admin/files" class="quick-action">
+                            <div class="quick-action-icon" style="background: var(--info-bg); color: var(--info);">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            </div>
+                            <span class="quick-action-text">本部门文件</span>
+                        </a>
+                        <a href="/dept-admin/users" class="quick-action">
+                            <div class="quick-action-icon" style="background: var(--accent-glow); color: var(--accent);">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            </div>
+                            <span class="quick-action-text">部门用户</span>
+                        </a>
+                        <a href="/dept-admin/recycle-bin" class="quick-action">
+                            <div class="quick-action-icon" style="background: var(--success-bg); color: var(--success);">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>
+                            </div>
+                            <span class="quick-action-text">回收站</span>
+                        </a>
+                        <a href="/dept-admin/approvals" class="quick-action">
+                            <div class="quick-action-icon" style="background: var(--warning-bg); color: var(--warning);">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>
+                            </div>
+                            <span class="quick-action-text">审批管理</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- 本部门概览 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">本部门概览</h3>
+                    </div>
+                    <div class="card-body">
+                        <div style="margin-bottom: 16px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="font-size: 13px; color: var(--text-secondary);">今日上传</span>
+                                <span style="font-size: 13px; font-weight: 600;" id="todayUploads">-</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="font-size: 13px; color: var(--text-secondary);">今日下载</span>
+                                <span style="font-size: 13px; font-weight: 600;" id="todayDownloads">-</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="font-size: 13px; color: var(--text-secondary);">待审批</span>
+                                <span style="font-size: 13px; font-weight: 600; color: var(--error);" id="pendingApprovals">-</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="font-size: 13px; color: var(--text-secondary);">回收站记录</span>
+                                <span style="font-size: 13px; font-weight: 600;" id="recycleBinCount">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 快捷搜索结果 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">搜索</h3>
+                    </div>
+                    <div class="card-body" style="padding: 8px 20px;">
+                        <div style="margin-bottom: 16px;">
+                            <input type="text" id="searchKeywordInput" placeholder="输入关键词搜索本部门文件..." style="width:100%;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-input);color:var(--text-primary);font-size:14px;box-sizing:border-box;" onkeydown="if(event.key==='Enter')doQuickSearch()">
+                        </div>
+                        <div id="quickSearchResults" style="max-height:200px;overflow-y:auto;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMe();
+            loadStats();
+        });
+
+        async function loadMe() {
+            try {
+                const res = await fetch('/api/dept-admin/me');
+                if (!res.ok) return;
+                const me = await res.json();
+                document.getElementById('userName').textContent = me.realName || me.username || '未知';
+                document.getElementById('userRole').textContent = (me.departmentName || '部门') + '管理员';
+                document.getElementById('userAvatar').textContent = (me.realName || me.username || '?')[0].toUpperCase();
+            } catch (e) {
+                document.getElementById('userName').textContent = '未知';
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/dept-admin/stats');
+                if (!res.ok) return;
+                const stats = await res.json();
+                document.getElementById('statUserCount').textContent = stats.userCount ?? '-';
+                document.getElementById('statFileCount').textContent = stats.fileCount ?? '-';
+                document.getElementById('statStorage').textContent = formatSize(stats.totalSize);
+                document.getElementById('statRecycleBin').textContent = stats.recycleBinCount ?? '-';
+                document.getElementById('recycleBinCount').textContent = stats.recycleBinCount ?? '-';
+                document.getElementById('pendingApprovals').textContent = '-';
+            } catch (e) {}
+        }
+
+        function doQuickSearch() {
+            const keyword = document.getElementById('searchKeywordInput').value.trim();
+            if (!keyword) return;
+            window.location.href = '/dept-admin/files?search=' + encodeURIComponent(keyword);
+        }
+
+        function formatSize(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+            return (bytes / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast active ' + type;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+    </script>
+</body>
+</html>

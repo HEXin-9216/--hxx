@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>版本历史 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/employee/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件</div>
+                <a href="/employee/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>部门文件</a>
+                <a href="/employee/file-versions" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>版本历史</a>
+                <a href="/employee/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+                <a href="/employee/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>我的共享</a>
+                <a href="/employee/my-uploads" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>我的上传</a>
+            </div>
+        </nav>
+        
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/employee/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+    
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">版本历史</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/></svg>
+                    <input type="text" placeholder="搜索文件名...">
+                </div>
+            </div>
+        </header>
+        
+        <div class="page-content">
+            <div class="card" style="margin-bottom: 24px;">
+                <div class="card-body">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <label style="font-weight: 600; color: var(--text-secondary); white-space: nowrap;">选择文件：</label>
+                        <select id="fileSelect" style="flex: 1; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 14px;" onchange="loadVersions()">
+                            <option value="">-- 请先选择文件 --</option>
+                        </select>
+                        <button class="btn btn-ghost btn-sm" onclick="loadMyFiles()">刷新</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>版本号</th>
+                                <th>文件大小</th>
+                                <th>上传时间</th>
+                                <th>变更说明</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="versionsTbody">
+                            <tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">请先选择文件</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 版本对比提示 -->
+            <div class="card" style="margin-top: 24px;">
+                <div class="card-header">
+                    <h3 class="card-title">版本管理说明</h3>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;">
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="width: 48px; height: 48px; background: var(--info-bg); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24" style="color: var(--info);"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            </div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">自动保存</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">每次上传文件时自动创建新版本</div>
+                        </div>
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="width: 48px; height: 48px; background: var(--success-bg); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24" style="color: var(--success);"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                            </div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">版本回滚</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">可随时回滚到任意历史版本</div>
+                        </div>
+                        <div style="text-align: center; padding: 20px;">
+                            <div style="width: 48px; height: 48px; background: var(--accent-glow); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24" style="color: var(--accent);"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+                            </div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">版本记录</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">记录每次修改的时间和大小</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentUserId = null;
+        let myFiles = [];
+        let currentFile = null;
+        let currentVersions = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCurrentUser();
+            await loadMyFiles();
+            // 支持 ?fileId=xxx 直接打开指定文件的版本
+            const params = new URLSearchParams(window.location.search);
+            const preselected = params.get('fileId');
+            if (preselected) {
+                document.getElementById('fileSelect').value = preselected;
+                await loadVersions();
+            }
+        });
+
+        async function loadCurrentUser() {
+            try {
+                const res = await fetch('/api/me');
+                if (res.ok) {
+                    const u = await res.json();
+                    currentUserId = u.userId;
+                }
+            } catch (e) { console.error('load me failed', e); }
+        }
+
+        async function loadMyFiles() {
+            if (!currentUserId) return;
+            try {
+                const res = await fetch(`/api/files/mine?userId=${currentUserId}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                myFiles = await res.json();
+                const sel = document.getElementById('fileSelect');
+                sel.innerHTML = '<option value="">-- 请先选择文件 --</option>' +
+                    myFiles.map(f => `<option value="${f.id}">${escapeHtml(f.name)} (v? · ${formatSize(f.fileSize)})</option>`).join('');
+            } catch (e) {
+                console.error('load files failed', e);
+            }
+        }
+
+        async function loadVersions() {
+            const fileId = document.getElementById('fileSelect').value;
+            const tbody = document.getElementById('versionsTbody');
+            if (!fileId) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">请先选择文件</td></tr>';
+                return;
+            }
+            currentFile = myFiles.find(f => f.id == fileId);
+            try {
+                const res = await fetch(`/api/files/${fileId}/versions`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                currentVersions = await res.json();
+                renderVersions();
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--error);">加载失败: ' + e.message + '</td></tr>';
+            }
+        }
+
+        function renderVersions() {
+            const tbody = document.getElementById('versionsTbody');
+            if (!currentVersions || currentVersions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">此文件无历史版本</td></tr>';
+                return;
+            }
+            // 按 versionNumber 倒序
+            const sorted = [...currentVersions].sort((a, b) => (b.versionNumber || 0) - (a.versionNumber || 0));
+            const currentVerId = currentFile ? currentFile.currentVersionId : null;
+            tbody.innerHTML = sorted.map(v => {
+                const isCurrent = currentVerId && v.id === currentVerId;
+                return `<tr>
+                    <td><span class="tag ${isCurrent ? 'tag-green' : 'tag-blue'}">v${v.versionNumber}${isCurrent ? ' 当前' : ''}</span></td>
+                    <td style="color: var(--text-muted);">${formatSize(v.fileSize)}</td>
+                    <td style="color: var(--text-muted);">${v.uploadTime ? new Date(v.uploadTime).toLocaleString('zh-CN') : '-'}</td>
+                    <td>${escapeHtml(v.changeDesc || '-')}</td>
+                    <td><span class="tag ${isCurrent ? 'tag-green' : 'tag-secondary'}">${isCurrent ? '当前版本' : '历史版本'}</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <a class="btn btn-ghost btn-sm" href="/api/files/${v.fileId}/preview" target="_blank">预览</a>
+                            <a class="btn btn-ghost btn-sm" href="/api/files/${v.fileId}/download">下载</a>
+                            ${isCurrent ? '' : `<button class="btn btn-success btn-sm" onclick="rollbackVersion(${v.id})">回滚到此版本</button>`}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function rollbackVersion(versionId) {
+            if (!currentFile) return;
+            if (!confirm('确定要回滚到该版本吗？回滚后将创建一个新版本。')) return;
+            try {
+                const res = await fetch(`/api/files/${currentFile.id}/versions/${versionId}/rollback`, { method: 'POST' });
+                if (res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    const newCurrentId = data && data.currentVersionId ? data.currentVersionId : null;
+                    const msg = newCurrentId
+                        ? `回滚成功\n新当前版本ID：${newCurrentId}`
+                        : '回滚成功';
+                    alert(msg);
+                    await loadMyFiles();
+                    document.getElementById('fileSelect').value = currentFile.id;
+                    await loadVersions();
+                } else {
+                    const d = await res.json().catch(() => ({}));
+                    alert(d.error || '回滚失败');
+                }
+            } catch (e) { alert('回滚失败: ' + e.message); }
+        }
+
+        function formatSize(bytes) {
+            if (bytes == null) return '-';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return String(text).replace(/[&<>"']/g, c =>
+                ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+            );
+        }
+    </script>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>回收站 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/employee/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件</div>
+                <a href="/employee/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>部门文件</a>
+                <a href="/employee/file-versions" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/></svg>版本历史</a>
+                <a href="/employee/recycle-bin" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+                <a href="/employee/shares" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>我的共享</a>
+                <a href="/employee/my-uploads" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>我的上传</a>
+            </div>
+        </nav>
+        
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/employee/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+    
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">回收站</h1>
+            </div>
+        </header>
+        
+        <div class="page-content">
+            <!-- 提示 -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div class="card-body">
+                    <div style="display: flex; gap: 16px; align-items: flex-start;">
+                        <div style="width: 40px; height: 40px; background: var(--info-bg); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="color: var(--info);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 4px;">个人回收站</div>
+                            <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.6;">
+                                这里只显示<strong>您自己删除的</strong>文件/文件夹。<br>
+                                您可以恢复误删的条目，或彻底删除不需要的。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="table-checkbox"><input type="checkbox" id="selectAll"></th>
+                                <th>类型</th>
+                                <th>文件名</th>
+                                <th>原路径</th>
+                                <th>删除时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recycleTbody">
+                            <tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+        </div>
+    </main>
+    
+    <script>
+        let recycleItems = [];
+        document.addEventListener('DOMContentLoaded', loadRecycle);
+
+        async function loadRecycle() {
+            try {
+                const res = await fetch('/api/recycle-bin/my');
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                recycleItems = await res.json();
+                renderRecycle();
+            } catch (e) {
+                document.getElementById('recycleTbody').innerHTML =
+                    '<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--error);">加载失败: ' + e.message + '</td></tr>';
+            }
+        }
+
+        function renderRecycle() {
+            const tbody = document.getElementById('recycleTbody');
+            if (!recycleItems || recycleItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 32px; color: var(--text-muted);">回收站是空的</td></tr>';
+                return;
+            }
+            tbody.innerHTML = recycleItems.map(item => `
+                <tr data-id="${item.id}">
+                    <td class="table-checkbox"><input type="checkbox" class="row-cb" value="${item.id}"></td>
+                    <td><span class="type-badge">${item.resourceType === 'folder' ? '文件夹' : '文件'}</span></td>
+                    <td>${escapeHtml(item.resourceName || '-')}</td>
+                    <td style="color: var(--text-muted); font-size: 13px;">${escapeHtml(item.originalPath || '-')}</td>
+                    <td style="color: var(--text-muted);">${item.deletedTime ? new Date(item.deletedTime).toLocaleString('zh-CN') : '-'}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-success btn-sm" onclick="restoreItem(${item.id})">恢复</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteItem(${item.id})">彻底删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            bindCheckboxes();
+        }
+
+        function bindCheckboxes() {
+            const selectAll = document.getElementById('selectAll');
+            selectAll.onchange = function() {
+                document.querySelectorAll('.row-cb').forEach(cb => cb.checked = this.checked);
+                updateSelectedCount();
+            };
+            document.querySelectorAll('.row-cb').forEach(cb => { cb.onchange = updateSelectedCount; });
+        }
+
+        function updateSelectedCount() {
+            const n = document.querySelectorAll('.row-cb:checked').length;
+            document.querySelector('.selected-count').textContent = '已选择 ' + n + ' 项';
+        }
+
+        function getSelectedIds() {
+            return Array.from(document.querySelectorAll('.row-cb:checked')).map(cb => parseInt(cb.value));
+        }
+
+        async function restoreItem(id) {
+            if (!confirm('确定要恢复此条目吗？')) return;
+            try {
+                const res = await fetch(`/api/recycle-bin/my/${id}/restore`, { method: 'POST' });
+                if (res.ok) { alert('已恢复'); loadRecycle(); }
+                else { const d = await res.json().catch(() => ({})); alert(d.error || '恢复失败'); }
+            } catch (e) { alert('恢复失败: ' + e.message); }
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('确定要彻底删除吗？此操作不可撤销！')) return;
+            try {
+                const res = await fetch(`/api/recycle-bin/my/${id}`, { method: 'DELETE' });
+                if (res.ok) loadRecycle();
+                else { const d = await res.json().catch(() => ({})); alert(d.error || '删除失败'); }
+            } catch (e) { alert('删除失败: ' + e.message); }
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return String(text).replace(/[&<>"']/g, c =>
+                ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])
+            );
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>部门共享管理 - 部门管理员</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .tag { padding: 4px 10px; border-radius: 20px; font-size: 13px; }
+        .tag-orange { background: #fff3e0; color: #f57c00; }
+        .tag-green { background: #e8f5e9; color: #2e7d32; }
+        .tag-red { background: #ffebee; color: #c62828; }
+        .tag-blue { background: #e3f2fd; color: #1976d2; }
+        .tag-gray { background: #f5f5f5; color: #666; }
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 3000; display: none; font-size: 14px; }
+        .toast.active { display: block; }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--error); }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: var(--bg-card); border-radius: 12px; padding: 24px; width: 520px; max-width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { font-size: 18px; font-weight: 600; margin-bottom: 20px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between; }
+        .modal-body { margin-bottom: 20px; }
+        .modal-footer { display: flex; gap: 12px; justify-content: flex-end; }
+        .modal-close { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; }
+        .modal-close:hover { color: var(--text-primary); }
+        .share-link-box { background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+        .share-link-box input { flex: 1; background: none; border: none; color: var(--accent); font-size: 14px; outline: none; }
+        .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; }
+        .form-input:focus { outline: none; border-color: var(--accent); }
+        .form-select { width: 100%; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text-primary); box-sizing: border-box; cursor: pointer; }
+        .form-select:focus { outline: none; border-color: var(--accent); }
+        .form-group { margin-bottom: 14px; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+        .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/dept-admin/index" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/></svg>首页</a>
+                <a href="/dept-admin/users" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg>本部门用户</a>
+            </div>
+            <div class="nav-section">
+                <div class="nav-section-title">文件管理</div>
+                <a href="/dept-admin/files" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>本部门文件</a>
+                <a href="/dept-admin/approvals" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/></svg>审批管理</a>
+                <a href="/dept-admin/shares" class="nav-item active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>部门共享</a>
+                <a href="/dept-admin/recycle-bin" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/></svg>回收站</a>
+            </div>
+        </nav>
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/dept-admin/profile" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>个人中心</a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>退出登录</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">部门共享</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box" style="position: relative;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索共享资源..." id="searchInput" oninput="handleSearch()">
+                </div>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <div style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+                <select class="form-select" style="width: 130px;" id="filterType" onchange="applyFilters()">
+                    <option value="">全部类型</option>
+                    <option value="file">文件</option>
+                    <option value="folder">文件夹</option>
+                </select>
+                <select class="form-select" style="width: 130px;" id="filterStatus" onchange="applyFilters()">
+                    <option value="">全部状态</option>
+                    <option value="active">有效</option>
+                    <option value="expired">已过期</option>
+                    <option value="inactive">已取消</option>
+                </select>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>资源名称</th>
+                                <th>类型</th>
+                                <th>创建人</th>
+                                <th>分享链接</th>
+                                <th>有效期至</th>
+                                <th>密码</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shareTbody">
+                            <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 13px; color: var(--text-muted);" id="totalCount">共 0 条记录</span>
+                    <div class="pagination" style="padding: 0;" id="pagination"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 查看分享详情弹窗 -->
+    <div class="modal-overlay" id="viewModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>分享详情</span>
+                <button class="modal-close" onclick="closeModal('viewModal')">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">分享资源</div>
+                    <div id="viewResourceName" style="font-weight:600;"></div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">创建人</div>
+                    <div id="viewCreator"></div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">分享链接</div>
+                    <div class="share-link-box">
+                        <input type="text" id="viewShareUrl" readonly>
+                        <button class="btn btn-primary btn-sm" onclick="copyShareLink()">复制</button>
+                    </div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">有效期至</div>
+                    <div id="viewExpireTime"></div>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">备注</div>
+                    <div id="viewRemark" style="color:var(--text-secondary);font-size:13px;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('viewModal')">关闭</button>
+                <button class="btn btn-danger" id="cancelShareBtn" onclick="cancelFromModal()">取消共享</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let allShares = [];
+        let filteredShares = [];
+        let currentPage = 1;
+        const pageSize = 10;
+        let currentViewShare = null;
+
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        async function loadData() {
+            try {
+                const res = await fetch('/api/dept-admin/shares');
+                if (!res.ok) throw new Error();
+                allShares = await res.json();
+                applyFilters();
+            } catch (e) {
+                renderError('加载共享数据失败');
+            }
+        }
+
+        function applyFilters() {
+            const type = document.getElementById('filterType').value;
+            const status = document.getElementById('filterStatus').value;
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const now = new Date();
+
+            filteredShares = allShares.filter(s => {
+                if (type && s.resourceType !== type) return false;
+                if (keyword && !(s.resourceName && s.resourceName.toLowerCase().includes(keyword))) return false;
+                const isExpired = s.expireTime && new Date(s.expireTime) < now;
+                if (status === 'active') {
+                    if (!s.isActive || isExpired) return false;
+                } else if (status === 'expired') {
+                    if (!isExpired) return false;
+                } else if (status === 'inactive') {
+                    if (s.isActive) return false;
+                }
+                return true;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function handleSearch() {
+            applyFilters();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('shareTbody');
+            const total = filteredShares.length;
+            document.getElementById('totalCount').textContent = `共 ${total} 条记录`;
+
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>
+                    <div>暂无共享记录</div><div style="font-size:12px;margin-top:8px;">本部门的共享记录会显示在这里</div>
+                </div></td></tr>`;
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filteredShares.slice(start, start + pageSize);
+
+            tbody.innerHTML = pageData.map(s => {
+                const isFile = s.resourceType === 'file';
+                const icon = isFile
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="color:var(--accent);flex-shrink:0;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>`
+                    : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" style="color:var(--warning);flex-shrink:0;"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+
+                const shareUrl = `${window.location.origin}/share/${s.shareToken}`;
+                const expireDisplay = s.expireTime ? new Date(s.expireTime).toLocaleDateString('zh-CN') : '永久有效';
+                const isExpired = s.expireTime && new Date(s.expireTime) < new Date();
+                const expireColor = isExpired ? 'var(--error)' : 'var(--text-muted)';
+
+                let statusLabel, statusClass;
+                if (!s.isActive) {
+                    statusLabel = '已取消'; statusClass = 'tag-gray';
+                } else if (isExpired) {
+                    statusLabel = '已过期'; statusClass = 'tag-red';
+                } else {
+                    statusLabel = '有效'; statusClass = 'tag-green';
+                }
+
+                const typeLabel = isFile ? '文件' : '文件夹';
+                const typeClass = isFile ? 'tag-blue' : 'tag-orange';
+
+                const cancelBtn = s.isActive && !isExpired
+                    ? `<button class="btn btn-danger btn-sm" onclick="confirmCancelShare(${s.id}, '${escapeHtml(s.resourceName || '')}')">取消</button>`
+                    : `<button class="btn btn-ghost btn-sm" style="color:var(--text-muted);cursor:default;" disabled>已失效</button>`;
+
+                return `<tr>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                            ${icon}
+                            <span title="${escapeHtml(s.resourceName || '')}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.resourceName || '')}</span>
+                        </div>
+                    </td>
+                    <td><span class="tag ${typeClass}">${typeLabel}</span></td>
+                    <td>${escapeHtml(s.creatorName || '未知')}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="color:var(--accent);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100px;" title="${shareUrl}">/${s.shareToken ? s.shareToken.substring(0, 12) + '...' : '-'}</span>
+                            <button class="btn btn-ghost btn-sm" onclick="copyLink('${shareUrl}')" title="复制链接" style="padding:2px 6px;font-size:12px;">复制</button>
+                        </div>
+                    </td>
+                    <td style="color:${expireColor};font-size:12px;">${expireDisplay}</td>
+                    <td>${s.hasPassword ? '<span style="color:var(--success);">有</span>' : '<span style="color:var(--text-muted);">无</span>'}</td>
+                    <td><span class="tag ${statusClass}">${statusLabel}</span></td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn btn-ghost btn-sm" onclick="viewShare(${s.id})">查看</button>
+                            ${cancelBtn}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            renderPagination(total);
+        }
+
+        function renderPagination(total) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) { pagination.innerHTML = ''; return; }
+            let html = '';
+            html += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="goPage(${currentPage - 1})">&lt;</button>`;
+            const maxBtns = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxBtns / 2));
+            let endPage = Math.min(totalPages, startPage + maxBtns - 1);
+            if (endPage - startPage < maxBtns - 1) startPage = Math.max(1, endPage - maxBtns + 1);
+            if (startPage > 1) { html += `<button onclick="goPage(1)">1</button>`; if (startPage > 2) html += `<button disabled>...</button>`; }
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+            }
+            if (endPage < totalPages) { if (endPage < totalPages - 1) html += `<button disabled>...</button>`; html += `<button onclick="goPage(${totalPages})">${totalPages}</button>`; }
+            html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="goPage(${currentPage + 1})">&gt;</button>`;
+            pagination.innerHTML = html;
+        }
+
+        function goPage(page) {
+            const totalPages = Math.ceil(filteredShares.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        function viewShare(id) {
+            const share = allShares.find(s => s.id === id);
+            if (!share) return;
+            currentViewShare = share;
+
+            document.getElementById('viewResourceName').textContent = share.resourceName || '';
+            document.getElementById('viewCreator').textContent = share.creatorName || '未知';
+            document.getElementById('viewShareUrl').value = `${window.location.origin}/share/${share.shareToken}`;
+            document.getElementById('viewExpireTime').textContent = share.expireTime
+                ? new Date(share.expireTime).toLocaleString('zh-CN')
+                : '永久有效';
+            document.getElementById('viewRemark').textContent = share.remark || '无';
+
+            const cancelBtn = document.getElementById('cancelShareBtn');
+            const isExpired = share.expireTime && new Date(share.expireTime) < new Date();
+            if (share.isActive && !isExpired) {
+                cancelBtn.style.display = '';
+            } else {
+                cancelBtn.style.display = 'none';
+            }
+
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        async function cancelFromModal() {
+            if (!currentViewShare) return;
+            if (!confirm(`确定要取消共享「${currentViewShare.resourceName}」吗？\n取消后链接将立即失效！`)) return;
+            await performCancelShare(currentViewShare.id);
+        }
+
+        async function confirmCancelShare(id, name) {
+            if (!confirm(`确定要取消共享「${name}」吗？\n取消后链接将立即失效！`)) return;
+            await performCancelShare(id);
+        }
+
+        async function performCancelShare(id) {
+            try {
+                const res = await fetch(`/api/dept-admin/shares/${id}`, { method: 'DELETE' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    showToast('共享已取消', 'success');
+                    closeModal('viewModal');
+                    await loadData();
+                } else {
+                    showToast(data.error || '取消失败', 'error');
+                }
+            } catch (e) {
+                showToast('取消失败', 'error');
+            }
+        }
+
+        function copyLink(url) {
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('链接已复制到剪贴板', 'success');
+            }).catch(() => {
+                const input = document.createElement('input');
+                input.value = url;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showToast('链接已复制到剪贴板', 'success');
+            });
+        }
+
+        function copyShareLink() {
+            const url = document.getElementById('viewShareUrl').value;
+            copyLink(url);
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast active ${type}`;
+            setTimeout(() => toast.classList.remove('active'), 3000);
+        }
+
+        function renderError(msg) {
+            const tbody = document.getElementById('shareTbody');
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--error);">${escapeHtml(msg)}</td></tr>`;
+        }
+
+        function escapeHtml(text) {
+            if (!text && text !== 0) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+        });
+    </script>
+</body>
+</html>

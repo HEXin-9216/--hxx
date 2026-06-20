@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 普通员工</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2'><path d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/><polyline points='14,2 14,8 20,8'/></svg>" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/common.css">
+    <script src="/js/session-timeout.js"></script>
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        
+        .task-item:last-child {
+            border-bottom: none;
+        }
+        
+        .task-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .task-icon svg { width: 20px; height: 20px; }
+        
+        .task-content { flex: 1; min-width: 0; }
+        .task-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+        .task-meta { font-size: 12px; color: var(--text-muted); }
+        
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        
+        .quick-action {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .quick-action:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent);
+        }
+        
+        .quick-action-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .quick-action-icon svg { width: 20px; height: 20px; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            </div>
+            <span class="sidebar-title">企业文档平台</span>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <a href="/employee/index" class="nav-item active">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+                    首页
+                </a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">文件</div>
+                <a href="/employee/files" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                    部门文件
+                </a>
+                <a href="/employee/personal-files" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    私人文件
+                </a>
+                <a href="/employee/file-versions" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    版本历史
+                </a>
+                <a href="/employee/recycle-bin" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    回收站
+                </a>
+                <a href="/employee/shares" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    我的共享
+                </a>
+                <a href="/employee/my-uploads" class="nav-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    我的上传
+                </a>
+            </div>
+        </nav>
+        
+        <div style="padding: 16px; border-top: 1px solid var(--border-subtle);">
+            <a href="/employee/profile" class="nav-item">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                个人中心
+            </a>
+            <a href="/logout" class="nav-item" style="margin-top: 8px;">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                退出登录
+            </a>
+        </div>
+    </aside>
+    
+    <main class="main-content">
+        <header class="main-header">
+            <div class="header-left">
+                <h1 class="page-title">首页</h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" placeholder="搜索文件...">
+                </div>
+                <div class="user-menu">
+                    <div class="user-avatar" id="userAvatar">?</div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">加载中...</span>
+                        <span class="user-role" id="userRole">-</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="page-content">
+            <!-- 统计卡片 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statFiles">-</div>
+                        <div class="stat-label">部门文件</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statShares">-</div>
+                        <div class="stat-label">我的共享</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statPending">-</div>
+                        <div class="stat-label">待审批</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="statRecycle">-</div>
+                        <div class="stat-label">回收站</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- 待处理任务 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">待处理任务</h3>
+                    </div>
+                    <div class="card-body" style="padding: 0 20px;" id="taskList">
+                        <div style="padding:32px;text-align:center;color:var(--text-muted);">加载中...</div>
+                    </div>
+                </div>
+                
+                <!-- 快捷入口 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">快捷入口</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <a href="/employee/files" class="quick-action">
+                                <div class="quick-action-icon" style="background: var(--info-bg); color: var(--info);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                </div>
+                                <span class="quick-action-text">部门文件</span>
+                            </a>
+                            <a href="/employee/shares" class="quick-action">
+                                <div class="quick-action-icon" style="background: var(--success-bg); color: var(--success);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>
+                                </div>
+                                <span class="quick-action-text">发起共享</span>
+                            </a>
+                            <a href="/employee/file-versions" class="quick-action">
+                                <div class="quick-action-icon" style="background: var(--accent-glow); color: var(--accent);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/></svg>
+                                </div>
+                                <span class="quick-action-text">版本历史</span>
+                            </a>
+                            <a href="/employee/profile" class="quick-action">
+                                <div class="quick-action-icon" style="background: var(--warning-bg); color: var(--warning);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                </div>
+                                <span class="quick-action-text">个人中心</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentUserId = null;
+        document.addEventListener('DOMContentLoaded', loadMe);
+        async function loadMe() {
+            try {
+                const res = await fetch('/api/me');
+                if (!res.ok) return;
+                const me = await res.json();
+                const name = me.realName || me.username || '未知';
+                document.getElementById('userName').textContent = name;
+                document.getElementById('userRole').textContent = '普通员工';
+                document.getElementById('userAvatar').textContent = name.charAt(0).toUpperCase();
+                if (me.userId) {
+                    currentUserId = me.userId;
+                    await Promise.all([loadStats(), loadTasks()]);
+                }
+            } catch (e) {
+                document.getElementById('userName').textContent = '未知';
+            }
+        }
+
+        async function loadStats() {
+            // 部门文件数
+            try {
+                const r = await fetch('/api/files/mine?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    document.getElementById('statFiles').textContent = arr.length;
+                }
+            } catch (e) { /* ignore */ }
+            // 我的共享数
+            try {
+                const r = await fetch('/api/shares/my?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    document.getElementById('statShares').textContent = arr.length;
+                }
+            } catch (e) { /* ignore */ }
+            // 待审批 + 回收站
+            let pending = 0;
+            try {
+                const r = await fetch('/api/shares/approvals/my?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    pending = arr.filter(p => p.status === 'pending').length;
+                }
+            } catch (e) { /* ignore */ }
+            try {
+                const r = await fetch('/api/files/approvals/my-uploads?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    pending += arr.filter(p => p.status === 'pending').length;
+                }
+            } catch (e) { /* ignore */ }
+            document.getElementById('statPending').textContent = pending;
+
+            try {
+                const r = await fetch('/api/recycle-bin/my');
+                if (r.ok) {
+                    const arr = await r.json();
+                    document.getElementById('statRecycle').textContent = arr.length;
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        async function loadTasks() {
+            const list = document.getElementById('taskList');
+            // 拉最近的 5 条共享申请 + 上传申请
+            const tasks = [];
+            try {
+                const r = await fetch('/api/shares/approvals/my?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    for (const p of arr.slice(0, 5)) {
+                        tasks.push({
+                            type: 'share',
+                            title: p.status === 'pending' ? '共享申请审核中' : (p.status === 'approved' ? '共享申请已通过' : '共享申请被驳回'),
+                            meta: (p.resourceName || ('资源 #' + p.resourceId)) + (p.remark ? ' · ' + p.remark : ''),
+                            status: p.status,
+                            time: p.appliedAt
+                        });
+                    }
+                }
+            } catch (e) { /* ignore */ }
+            try {
+                const r = await fetch('/api/files/approvals/my-uploads?userId=' + currentUserId);
+                if (r.ok) {
+                    const arr = await r.json();
+                    for (const p of arr.slice(0, 5)) {
+                        tasks.push({
+                            type: 'upload',
+                            title: p.status === 'pending' ? '上传审核中' : (p.status === 'approved' ? '上传已通过' : '上传被驳回'),
+                            meta: (p.fileName || '文件') + (p.remark ? ' · ' + p.remark : ''),
+                            status: p.status,
+                            time: p.appliedAt
+                        });
+                    }
+                }
+            } catch (e) { /* ignore */ }
+
+            tasks.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+            const top = tasks.slice(0, 6);
+
+            if (top.length === 0) {
+                list.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text-muted);">暂无待处理任务</div>';
+                return;
+            }
+
+            list.innerHTML = top.map(t => {
+                const colorClass = t.status === 'pending' ? 'tag-orange' : (t.status === 'approved' ? 'tag-green' : 'tag-red');
+                const statusLabel = t.status === 'pending' ? '审核中' : (t.status === 'approved' ? '已通过' : '已驳回');
+                const icon = t.type === 'share'
+                    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></svg>'
+                    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+                return '<div class="task-item">' +
+                    '<div class="task-icon" style="background: var(--warning-bg); color: var(--warning);">' + icon + '</div>' +
+                    '<div class="task-content">' +
+                        '<div class="task-title">' + escapeHtml(t.title) + '</div>' +
+                        '<div class="task-meta">' + escapeHtml(t.meta || '') + '</div>' +
+                    '</div>' +
+                    '<span class="tag ' + colorClass + '">' + statusLabel + '</span>' +
+                '</div>';
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
